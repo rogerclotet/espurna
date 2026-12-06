@@ -7,12 +7,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "buildNumber": "1",
       "supportsTablet": true,
-      "bundleIdentifier": "app.espurna.duel",
+      "bundleIdentifier": "dev.clotet.espurna",
       "requireFullScreen": true
     },
     "android": {
-      "package": "app.espurna.duel",
+      "package": "dev.clotet.espurna",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",

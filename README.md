@@ -27,6 +27,8 @@ For each new version, update `expo.version` and increase `expo.android.versionCo
 
 Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the base64-encoded PKCS#12 keystore with alias `espurna` and `ANDROID_KEYSTORE_PASSWORD` to its password. Keep a private backup of both because GitHub Actions secrets cannot be retrieved from the repository settings.
 
+See the [store release plan](docs/store-releases.md) for Google Play and App Store setup.
+
 ## At the table
 
 Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center button to record a game result, reset both life totals, change the language, or return home.

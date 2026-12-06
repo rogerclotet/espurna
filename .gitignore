@@ -42,4 +42,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+espurna-play.aab
+espurna-app-store.ipa
+/fastlane/README.md
+/fastlane/report.xml
 .context/
