@@ -23,8 +23,10 @@ const match = z.object({
     .max(pairs.length - 1),
   swap: z.boolean(),
 });
+export const appearances = ["system", "light", "dark"] as const;
 export const saved = z.object({
   settings,
+  appearance: z.enum(appearances).default("system"),
   language: z.enum(["ca", "es", "en"]),
   match: match.nullable(),
 });

@@ -2,16 +2,22 @@ import type { PropsWithChildren } from "react";
 import { Platform, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenStack, ScreenStackItem } from "react-native-screens";
-import { boardBlack, paper } from "./art";
+import { boardBlack } from "./art";
+
+import { dark, useTheme } from "./theme";
 
 export function GameScreen({
   playing,
   children,
 }: PropsWithChildren<{ playing: boolean }>) {
+  const theme = useTheme();
   const content = (
     <SafeAreaView
       edges={playing ? [] : undefined}
-      style={{ flex: 1, backgroundColor: playing ? boardBlack : paper }}
+      style={{
+        flex: 1,
+        backgroundColor: playing ? boardBlack : theme.background,
+      }}
     >
       {children}
     </SafeAreaView>
@@ -24,7 +30,7 @@ export function GameScreen({
         activityState={2}
         style={StyleSheet.absoluteFill}
         headerConfig={{ hidden: true }}
-        statusBarStyle="dark"
+        statusBarStyle={theme === dark ? "light" : "dark"}
         statusBarHidden={playing}
         navigationBarHidden={playing}
         homeIndicatorHidden={playing}

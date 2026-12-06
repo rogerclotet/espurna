@@ -7,7 +7,9 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { PropsWithChildren } from "react";
-import { Icon, Spark, ink, lime, paper } from "./art";
+import { Icon, Spark, ink, lime } from "./art";
+
+import { useTheme } from "./theme";
 
 export const font = "DMSans";
 export const bold = "DMSansBold";
@@ -71,18 +73,41 @@ export function Action({
   label,
   onPress,
   primary = false,
+  selected,
 }: {
   label: string;
   onPress: () => void;
   primary?: boolean;
+  selected?: boolean;
 }) {
+  const theme = useTheme();
   return (
-    <Button style={primary ? ui.primary : ui.outline} onPress={onPress}>
-      <Text style={ui.label}>{label}</Text>
+    <Button
+      style={
+        primary
+          ? ui.primary
+          : [
+              ui.outline,
+              {
+                borderColor: theme.line,
+                backgroundColor: selected ? theme.selected : theme.background,
+              },
+            ]
+      }
+      aria-selected={selected}
+      onPress={onPress}
+    >
+      <View style={ui.row}>
+        {selected && <Icon name="check" size={16} color={theme.text} />}
+        <Text style={[ui.label, { color: primary ? ink : theme.text }]}>
+          {label}
+        </Text>
+      </View>
     </Button>
   );
 }
 export function Wordmark() {
+  const theme = useTheme();
   return (
     <View style={ui.row}>
       <View style={{ backgroundColor: ink, borderRadius: 10, padding: 7 }}>
@@ -91,7 +116,7 @@ export function Wordmark() {
       <Text
         style={{
           fontFamily: bold,
-          color: ink,
+          color: theme.text,
           fontSize: 26,
           letterSpacing: -1.6,
         }}
@@ -110,6 +135,7 @@ export function Step({
   label: string;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
     <Button
       accessibilityLabel={label}
@@ -117,13 +143,13 @@ export function Step({
       style={{
         width: 44,
         height: 44,
-        backgroundColor: paper,
+        backgroundColor: theme.background,
         borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Icon name={name} />
+      <Icon name={name} color={theme.text} />
     </Button>
   );
 }

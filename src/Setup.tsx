@@ -1,24 +1,27 @@
 import { ScrollView, Text, TextInput, View } from "react-native";
 import { useState } from "react";
-import { DuelArt, Icon, ink, lime, paper } from "./art";
+import { DuelArt, Icon, lime, paper } from "./art";
 import { Button, Step, Wordmark, bold, display, font, ui } from "./ui";
 import { strings, type Language } from "./strings";
 import type { Settings } from "./match";
+
+import { useTheme } from "./theme";
 
 type Props = {
   language: Language;
   settings: Settings;
   change: (s: Settings) => void;
   start: () => void;
-  chooseLanguage: () => void;
+  openSettings: () => void;
 };
 export function Setup({
   language,
   settings,
   change,
   start,
-  chooseLanguage,
+  openSettings,
 }: Props) {
+  const theme = useTheme();
   const t = strings[language];
   const [draft, setDraft] = useState(String(settings.life));
   const valid = /^\d{1,3}$/.test(draft) && Number(draft) > 0;
@@ -41,27 +44,30 @@ export function Setup({
         <View style={ui.between}>
           <Wordmark />
           <Button
-            accessibilityLabel={t.lang}
-            onPress={chooseLanguage}
+            accessibilityLabel={t.settings}
+            onPress={openSettings}
             style={{
               ...ui.row,
               minHeight: 44,
               paddingHorizontal: 12,
-              borderColor: "#D9DBCD",
+              borderColor: theme.line,
               borderWidth: 1,
               borderRadius: 22,
               gap: 7,
             }}
           >
-            <Icon name="globe" size={16} />
-            <Text style={{ fontFamily: bold, color: ink, fontSize: 13 }}>
-              {language.toUpperCase()}
+            <Icon name="settings" color={theme.text} size={16} />
+            <Text style={{ fontFamily: bold, color: theme.text, fontSize: 13 }}>
+              {t.settings}
             </Text>
           </Button>
         </View>
         <Text
           accessibilityRole="header"
-          style={[ui.title, { marginTop: 30, marginBottom: 16 }]}
+          style={[
+            ui.title,
+            { color: theme.text, marginTop: 30, marginBottom: 16 },
+          ]}
         >
           {t.setup}
         </Text>
@@ -104,7 +110,12 @@ export function Setup({
             </Text>
           </View>
         </View>
-        <Text style={[ui.label, { marginTop: 27, marginBottom: 12 }]}>
+        <Text
+          style={[
+            ui.label,
+            { color: theme.text, marginTop: 27, marginBottom: 12 },
+          ]}
+        >
           {t.length}
         </Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
@@ -118,8 +129,8 @@ export function Setup({
                 style={{
                   flex: 1,
                   borderWidth: 1.5,
-                  borderColor: active ? ink : "#D7D9CE",
-                  backgroundColor: active ? "#EDF3DF" : paper,
+                  borderColor: active ? theme.text : theme.line,
+                  backgroundColor: active ? theme.selected : theme.background,
                   borderRadius: 15,
                   padding: 14,
                   minHeight: 84,
@@ -128,7 +139,11 @@ export function Setup({
               >
                 <View style={ui.between}>
                   <Text
-                    style={{ fontFamily: display, color: ink, fontSize: 26 }}
+                    style={{
+                      fontFamily: display,
+                      color: theme.text,
+                      fontSize: 26,
+                    }}
                   >
                     BO{n}
                   </Text>
@@ -137,18 +152,20 @@ export function Setup({
                       width: 18,
                       height: 18,
                       borderWidth: 1,
-                      borderColor: active ? ink : "#B9BDB1",
-                      backgroundColor: active ? ink : "transparent",
+                      borderColor: active ? theme.text : theme.line,
+                      backgroundColor: active ? theme.text : "transparent",
                       borderRadius: 9,
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    {active && <Icon name="check" size={13} color={lime} />}
+                    {active && (
+                      <Icon name="check" size={13} color={theme.background} />
+                    )}
                   </View>
                 </View>
                 <Text
-                  style={{ fontFamily: font, color: "#4B5348", fontSize: 14 }}
+                  style={{ fontFamily: font, color: theme.muted, fontSize: 14 }}
                 >
                   {n === 1 ? t.bo1 : t.bo3}
                 </Text>
@@ -164,17 +181,17 @@ export function Setup({
               paddingVertical: 16,
               borderTopWidth: 1,
               borderBottomWidth: 1,
-              borderColor: "#D6D8CB",
+              borderColor: theme.line,
               flexWrap: "wrap",
             },
           ]}
         >
-          <Text style={ui.label}>{t.life}</Text>
+          <Text style={[ui.label, { color: theme.text }]}>{t.life}</Text>
           <View
             style={[
               ui.row,
               {
-                backgroundColor: "#EAECE1",
+                backgroundColor: theme.panel,
                 borderRadius: 14,
                 padding: 3,
                 gap: 1,
@@ -196,7 +213,7 @@ export function Setup({
               style={{
                 fontFamily: display,
                 fontSize: 28,
-                color: ink,
+                color: theme.text,
                 textAlign: "center",
                 width: 49,
                 padding: 0,
@@ -210,7 +227,7 @@ export function Setup({
           </View>
         </View>
         {!valid && (
-          <Text style={{ color: "#833426", fontFamily: font }}>
+          <Text style={{ color: theme.error, fontFamily: font }}>
             {t.invalid}
           </Text>
         )}
@@ -221,12 +238,12 @@ export function Setup({
           style={{
             ...ui.primary,
             ...ui.between,
-            backgroundColor: ink,
+            backgroundColor: theme.text,
             paddingHorizontal: 21,
           }}
         >
-          <Text style={[ui.label, { color: paper }]}>{t.start}</Text>
-          <Icon name="arrow" color={lime} />
+          <Text style={[ui.label, { color: theme.background }]}>{t.start}</Text>
+          <Icon name="arrow" color={theme.background} />
         </Button>
       </View>
     </ScrollView>

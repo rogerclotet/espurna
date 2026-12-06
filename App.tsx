@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  useColorScheme,
   BackHandler,
   Modal,
   Platform,
@@ -19,10 +20,11 @@ import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Setup } from "./src/Setup";
 import { Board } from "./src/Board";
-import { Icon, ink, paper } from "./src/art";
+import { Icon } from "./src/art";
 import { Action, Button, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
+  appearances,
   newMatch,
   other,
   outcome,
@@ -37,13 +39,22 @@ import {
   type Result,
 } from "./src/match";
 
+import { Theme, light, dark } from "./src/theme";
+
 type Sheet =
-  "options" | "language" | "result" | "leave" | "reset" | { zero: Seat } | null;
+  | "options"
+  | "preferences"
+  | "result"
+  | "leave"
+  | "reset"
+  | { zero: Seat }
+  | null;
 const key = "espurna.duel.v1";
 function initial(): Saved {
   const code = getLocales()[0]?.languageCode;
   return {
     settings: { life: 20, bestOf: 1 },
+    appearance: "system",
     language: code === "ca" || code === "es" ? code : "en",
     match: null,
   };
@@ -91,6 +102,11 @@ function Counter() {
   }, [data, ready]);
 
   const { match, language, settings } = data;
+  const system = useColorScheme();
+  const theme =
+    (data.appearance === "system" ? system : data.appearance) === "dark"
+      ? dark
+      : light;
   const t = strings[language];
   const finish = match ? outcome(match) : undefined;
   const dialogOpen = sheet !== null || finish !== undefined;
@@ -100,14 +116,15 @@ function Counter() {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (finish === undefined) setSheet(null);
+        if (finish === undefined)
+          setSheet(sheet === "preferences" ? "options" : null);
         return true;
       },
     );
     return () => subscription.remove();
-  }, [inlineDialog, dialogOpen, finish]);
+  }, [inlineDialog, dialogOpen, finish, sheet]);
   function close() {
-    setSheet(null);
+    setSheet(match && sheet === "preferences" ? "options" : null);
   }
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
@@ -143,8 +160,8 @@ function Counter() {
       ? t.finished
       : zero !== undefined && match
         ? t.colors[seatColor(match, zero)] + " " + t.zero
-        : sheet === "language"
-          ? t.lang
+        : sheet === "preferences"
+          ? t.settings
           : sheet === "result"
             ? t.result
             : sheet === "reset"
@@ -158,14 +175,14 @@ function Counter() {
       <SafeAreaView
         style={{
           flex: 1,
-          backgroundColor: paper,
+          backgroundColor: theme.background,
           justifyContent: "center",
           padding: 24,
         }}
       >
         {readFailed ? (
           <>
-            <Text>{t.loadError}</Text>
+            <Text style={{ color: theme.text }}>{t.loadError}</Text>
             <Action
               label={t.retry}
               onPress={() => {
@@ -182,7 +199,7 @@ function Counter() {
             />
           </>
         ) : (
-          <ActivityIndicator color={ink} />
+          <ActivityIndicator color={theme.text} />
         )}
       </SafeAreaView>
     );
@@ -201,7 +218,7 @@ function Counter() {
           maxHeight: "94%",
           width: "100%",
           maxWidth: 420,
-          backgroundColor: paper,
+          backgroundColor: theme.background,
           borderRadius: 24,
           padding: 22,
         }}
@@ -213,7 +230,10 @@ function Counter() {
           <View style={{ ...ui.between, marginBottom: 8 }}>
             <Text
               accessibilityRole="header"
-              style={[ui.title, { fontSize: 35, lineHeight: 40, flex: 1 }]}
+              style={[
+                ui.title,
+                { color: theme.text, fontSize: 35, lineHeight: 40, flex: 1 },
+              ]}
             >
               {title}
             </Text>
@@ -228,13 +248,13 @@ function Counter() {
                   justifyContent: "center",
                 }}
               >
-                <Icon name="close" />
+                <Icon name="close" color={theme.text} />
               </Button>
             )}
           </View>
           {finish !== undefined && match ? (
             <>
-              <Text style={[ui.label, { marginBottom: 12 }]}>
+              <Text style={[ui.label, { color: theme.text, marginBottom: 12 }]}>
                 {resultLabel(match, finish)}
                 {settings.bestOf === 3
                   ? "   " + score(match, 0) + " - " + score(match, 1)
@@ -243,18 +263,33 @@ function Counter() {
               <Action primary label={t.rematch} onPress={start} />
               <Action label={t.leave} onPress={leave} />
             </>
-          ) : sheet === "language" ? (
-            (["ca", "es", "en"] as const).map((code) => (
-              <Action
-                key={code}
-                primary={code === language}
-                label={languages[code]}
-                onPress={() => {
-                  setData({ ...data, language: code });
-                  close();
-                }}
-              />
-            ))
+          ) : sheet === "preferences" ? (
+            <>
+              <Text style={[ui.caption, { color: theme.muted }]}>
+                {t.appearance}
+              </Text>
+              {appearances.map((appearance) => (
+                <Action
+                  key={appearance}
+                  selected={data.appearance === appearance}
+                  label={t[appearance]}
+                  onPress={() => setData((prev) => ({ ...prev, appearance }))}
+                />
+              ))}
+              <Text style={[ui.caption, { color: theme.muted, marginTop: 12 }]}>
+                {t.lang}
+              </Text>
+              {(["ca", "es", "en"] as const).map((code) => (
+                <Action
+                  key={code}
+                  selected={language === code}
+                  label={languages[code]}
+                  onPress={() =>
+                    setData((prev) => ({ ...prev, language: code }))
+                  }
+                />
+              ))}
+            </>
           ) : sheet === "options" ? (
             <>
               <Action
@@ -263,7 +298,10 @@ function Counter() {
                 onPress={() => setSheet("result")}
               />
               <Action label={t.reset} onPress={() => setSheet("reset")} />
-              <Action label={t.lang} onPress={() => setSheet("language")} />
+              <Action
+                label={t.settings}
+                onPress={() => setSheet("preferences")}
+              />
               <Action label={t.leave} onPress={() => setSheet("leave")} />
             </>
           ) : sheet === "result" && match ? (
@@ -306,54 +344,56 @@ function Counter() {
     </SafeAreaView>
   );
   return (
-    <GameScreen playing={match !== null}>
-      {writeFailed && (
-        <Text
-          accessibilityRole="alert"
-          style={{ backgroundColor: paper, color: ink }}
-        >
-          {t.saveError}
-        </Text>
-      )}
-      {match ? (
-        <View
-          style={{ flex: 1 }}
-          accessibilityElementsHidden={dialogOpen}
-          importantForAccessibility={
-            dialogOpen ? "no-hide-descendants" : "auto"
-          }
-        >
-          <Board
-            key={`${boardRevision}-${match.results.length}`}
-            match={match}
-            language={language}
-            adjust={adjust}
-            menu={() => setSheet("options")}
-          />
-        </View>
-      ) : (
-        <Setup
-          language={language}
-          settings={settings}
-          change={(settings) => setData((prev) => ({ ...prev, settings }))}
-          start={start}
-          chooseLanguage={() => setSheet("language")}
-        />
-      )}
-      {dialogOpen &&
-        (inlineDialog ? (
-          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-            {dialog}
+    <Theme.Provider value={theme}>
+      <GameScreen playing={match !== null}>
+        {writeFailed && (
+          <Text
+            accessibilityRole="alert"
+            style={{ backgroundColor: theme.background, color: theme.text }}
+          >
+            {t.saveError}
+          </Text>
+        )}
+        {match ? (
+          <View
+            style={{ flex: 1 }}
+            accessibilityElementsHidden={dialogOpen}
+            importantForAccessibility={
+              dialogOpen ? "no-hide-descendants" : "auto"
+            }
+          >
+            <Board
+              key={`${boardRevision}-${match.results.length}`}
+              match={match}
+              language={language}
+              adjust={adjust}
+              menu={() => setSheet("options")}
+            />
           </View>
         ) : (
-          <Modal
-            transparent
-            animationType="fade"
-            onRequestClose={finish === undefined ? close : undefined}
-          >
-            {dialog}
-          </Modal>
-        ))}
-    </GameScreen>
+          <Setup
+            language={language}
+            settings={settings}
+            change={(settings) => setData((prev) => ({ ...prev, settings }))}
+            start={start}
+            openSettings={() => setSheet("preferences")}
+          />
+        )}
+        {dialogOpen &&
+          (inlineDialog ? (
+            <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+              {dialog}
+            </View>
+          ) : (
+            <Modal
+              transparent
+              animationType="fade"
+              onRequestClose={finish === undefined ? close : undefined}
+            >
+              {dialog}
+            </Modal>
+          ))}
+      </GameScreen>
+    </Theme.Provider>
   );
 }
