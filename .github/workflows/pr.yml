@@ -1,0 +1,64 @@
+name: Pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:web
+
+  android:
+    name: Android build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check for Android build input changes
+        id: android-inputs
+        shell: bash
+        run: |
+          # A pull_request checkout is the test merge; its first parent is the base.
+          changed=$(git diff --name-only HEAD^1 HEAD -- \
+            package.json package-lock.json .npmrc .nvmrc app.json 'app.config.*' \
+            'babel.config.*' 'metro.config.*' tsconfig.json assets/ plugins/ patches/ android/ \
+            .github/actions/build-android/ .github/workflows/android.yml .github/workflows/pr.yml)
+          if [[ -n "$changed" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'No Android build inputs changed.'
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: steps.android-inputs.outputs.changed == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        if: steps.android-inputs.outputs.changed == 'true'
+      - uses: ./.github/actions/build-android
+        if: steps.android-inputs.outputs.changed == 'true'
