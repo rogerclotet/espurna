@@ -1,11 +1,14 @@
 import type { ComponentProps, PropsWithChildren } from "react";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 export function OverlayBackdrop({
   blurTarget,
   children,
-}: PropsWithChildren<Pick<ComponentProps<typeof BlurView>, "blurTarget">>) {
+  onDismiss,
+}: PropsWithChildren<
+  Pick<ComponentProps<typeof BlurView>, "blurTarget"> & { onDismiss?: () => void }
+>) {
   const blurAvailable = Platform.OS !== "android" || Platform.Version >= 31;
   return (
     <View style={styles.container}>
@@ -23,6 +26,14 @@ export function OverlayBackdrop({
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, blurAvailable ? styles.tint : styles.dim]}
       />
+      {onDismiss && (
+        <Pressable
+          accessible={false}
+          tabIndex={-1}
+          style={StyleSheet.absoluteFill}
+          onPress={onDismiss}
+        />
+      )}
       {children}
     </View>
   );

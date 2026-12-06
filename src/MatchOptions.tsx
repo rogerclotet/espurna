@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -97,12 +98,31 @@ export function MatchOptions({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.container, { paddingVertical: verticalInset + 6 }]}
+    >
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingVertical: verticalInset + 6 }]}
+        style={[styles.scroll, { width: diameter }]}
         contentInsetAdjustmentBehavior="never"
       >
+        <Pressable
+          accessible={false}
+          tabIndex={-1}
+          style={StyleSheet.absoluteFill}
+          onPress={({ nativeEvent }) => {
+            const [x, y] =
+              Platform.OS === "web" && nativeEvent instanceof MouseEvent
+                ? [nativeEvent.offsetX, nativeEvent.offsetY]
+                : [nativeEvent.locationX, nativeEvent.locationY];
+            const radius = diameter / 2;
+            if (Math.hypot(x - radius, y - radius) > radius) {
+              onClose();
+            }
+          }}
+        />
         <Animated.View
+          pointerEvents="box-none"
           style={[
             styles.wheel,
             {
@@ -181,12 +201,12 @@ export function MatchOptions({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: {
-    flexGrow: 1,
+  container: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
+  scroll: { flexGrow: 0 },
   wheel: { justifyContent: "center", alignItems: "center" },
   action: {
     position: "absolute",

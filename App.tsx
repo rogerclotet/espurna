@@ -240,6 +240,7 @@ function Counter() {
     (sheet === "options" || closingOptions) && finish === undefined;
   const sheetDialog = dialogOpen && !matchOptionsOpen && !roll && (
     <SafeAreaView
+      pointerEvents="box-none"
       style={{
         flex: 1,
         justifyContent: "center",
@@ -396,7 +397,12 @@ function Counter() {
   const overlay = roll && match ? (
     <DiceOverlay match={match} roll={roll} language={language} close={close} />
   ) : (
-    <OverlayBackdrop blurTarget={screenBlurTarget}>{dialog}</OverlayBackdrop>
+    <OverlayBackdrop
+      blurTarget={screenBlurTarget}
+      onDismiss={finish === undefined ? close : undefined}
+    >
+      {dialog}
+    </OverlayBackdrop>
   );
   return (
     <Theme.Provider value={theme}>
