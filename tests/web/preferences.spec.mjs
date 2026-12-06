@@ -22,10 +22,10 @@ test("appearance follows the system until overridden and settings persist across
     "color",
     darkInk,
   );
-  await button("Comença el matx").click();
-  await button("Opcions del matx").click();
+  await button("Comença la partida").click();
+  await button("Opcions de la partida").click();
   await button("Configuració").click();
   await expect(button("Fosc")).toHaveAttribute("aria-selected", "true");
   await button("Tanca").click();
-  await expect(button("Registra el resultat")).toBeVisible();
+  await expect(button("Resultat")).toBeVisible();
 });

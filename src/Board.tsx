@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { Icon, Spark, boardBlack, ink } from "./art";
+import { Icon, boardBlack, ink, lime } from "./art";
 import { Button, display, ui } from "./ui";
 import { seatColor, score, type Match, type Seat } from "./match";
 import { strings, type Language } from "./strings";
@@ -47,7 +47,7 @@ export function Board({ match, language, adjust, menu }: Props) {
             justifyContent: "center",
           }}
         >
-          <Spark size={28} color="#AAAAAA" />
+          <Icon name="settings" size={26} color={lime} />
         </Button>
       </View>
     </View>

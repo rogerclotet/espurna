@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
 import {
   ActivityIndicator,
   useColorScheme,
   BackHandler,
+  Keyboard,
   Modal,
   Platform,
   ScrollView,
@@ -13,6 +20,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { GameScreen } from "./src/GameScreen";
 import { useFonts } from "expo-font";
+import { BlurTargetView } from "expo-blur";
 import { BarlowCondensed_700Bold as Barlow } from "@expo-google-fonts/barlow-condensed/700Bold";
 import { DMSans_400Regular as DMSans } from "@expo-google-fonts/dm-sans/400Regular";
 import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold";
@@ -20,6 +28,8 @@ import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Setup } from "./src/Setup";
 import { Board } from "./src/Board";
+import { MatchOptions, type MatchOption } from "./src/MatchOptions";
+import { OverlayBackdrop } from "./src/OverlayBackdrop";
 import { Icon } from "./src/art";
 import { Action, Button, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
@@ -43,11 +53,9 @@ import { Theme, light, dark } from "./src/theme";
 
 type Sheet =
   | "options"
-  | "preferences"
-  | "result"
-  | "leave"
-  | "reset"
+  | MatchOption
   | { zero: Seat }
+  | { closingOptionsTo: MatchOption | null }
   | null;
 const key = "espurna.duel.v1";
 function initial(): Saved {
@@ -73,6 +81,7 @@ function Counter() {
   const [attempt, setAttempt] = useState(0);
   const [writeFailed, setWriteFailed] = useState(false);
   const writes = useRef(Promise.resolve());
+  const screenBlurTarget = useRef<ComponentRef<typeof BlurTargetView>>(null);
   const [boardRevision, setBoardRevision] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [fontsLoaded, fontError] = useFonts({ Barlow, DMSans, DMSansBold });
@@ -109,23 +118,35 @@ function Counter() {
       : light;
   const t = strings[language];
   const finish = match ? outcome(match) : undefined;
+  const playing = match !== null;
   const dialogOpen = sheet !== null || finish !== undefined;
-  const inlineDialog = match !== null && Platform.OS !== "web";
+  const inlineDialog = Platform.OS !== "web";
+  const close = useCallback(() => {
+    setSheet((current) => {
+      if (current === "options") return { closingOptionsTo: null };
+      if (current && typeof current === "object" && "closingOptionsTo" in current)
+        return current;
+      return playing && current === "preferences" ? "options" : null;
+    });
+  }, [playing]);
+  const finishClosingOptions = useCallback(() => {
+    setSheet((current) =>
+      current && typeof current === "object" && "closingOptionsTo" in current
+        ? current.closingOptionsTo
+        : current,
+    );
+  }, []);
   useEffect(() => {
     if (!inlineDialog || !dialogOpen) return;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (finish === undefined)
-          setSheet(sheet === "preferences" ? "options" : null);
+        if (finish === undefined) close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [inlineDialog, dialogOpen, finish, sheet]);
-  function close() {
-    setSheet(match && sheet === "preferences" ? "options" : null);
-  }
+  }, [inlineDialog, dialogOpen, finish, close]);
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
     if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
@@ -152,7 +173,8 @@ function Counter() {
     setData({ ...data, match: null });
     close();
   }
-  const zero = sheet && typeof sheet === "object" ? sheet.zero : undefined;
+  const zero =
+    sheet && typeof sheet === "object" && "zero" in sheet ? sheet.zero : undefined;
   const resultLabel = (game: Match, r: Result) =>
     r === "draw" ? t.draw : t.colors[seatColor(game, r)] + " " + t.wins;
   const title =
@@ -203,11 +225,14 @@ function Counter() {
         )}
       </SafeAreaView>
     );
-  const dialog = dialogOpen && (
+  const closingOptions =
+    sheet !== null && typeof sheet === "object" && "closingOptionsTo" in sheet;
+  const matchOptionsOpen =
+    (sheet === "options" || closingOptions) && finish === undefined;
+  const sheetDialog = dialogOpen && !matchOptionsOpen && (
     <SafeAreaView
       style={{
         flex: 1,
-        backgroundColor: "#15201899",
         justifyContent: "center",
         alignItems: "center",
         padding: 18,
@@ -290,20 +315,6 @@ function Counter() {
                 />
               ))}
             </>
-          ) : sheet === "options" ? (
-            <>
-              <Action
-                primary
-                label={t.result}
-                onPress={() => setSheet("result")}
-              />
-              <Action label={t.reset} onPress={() => setSheet("reset")} />
-              <Action
-                label={t.settings}
-                onPress={() => setSheet("preferences")}
-              />
-              <Action label={t.leave} onPress={() => setSheet("leave")} />
-            </>
           ) : sheet === "result" && match ? (
             ([0, 1, "draw"] as const).map((r) => (
               <Action
@@ -343,9 +354,27 @@ function Counter() {
       </View>
     </SafeAreaView>
   );
+  const dialog = matchOptionsOpen ? (
+    <MatchOptions
+      language={language}
+      closing={closingOptions}
+      onSelect={(option) =>
+        setSheet((current) =>
+          current === "options" ? { closingOptionsTo: option } : current,
+        )
+      }
+      onClose={close}
+      onClosed={finishClosingOptions}
+    />
+  ) : (
+    sheetDialog
+  );
+  const overlay = (
+    <OverlayBackdrop blurTarget={screenBlurTarget}>{dialog}</OverlayBackdrop>
+  );
   return (
     <Theme.Provider value={theme}>
-      <GameScreen playing={match !== null}>
+      <GameScreen playing={playing}>
         {writeFailed && (
           <Text
             accessibilityRole="alert"
@@ -354,14 +383,15 @@ function Counter() {
             {t.saveError}
           </Text>
         )}
-        {match ? (
-          <View
-            style={{ flex: 1 }}
-            accessibilityElementsHidden={dialogOpen}
-            importantForAccessibility={
-              dialogOpen ? "no-hide-descendants" : "auto"
-            }
-          >
+        <BlurTargetView
+          ref={screenBlurTarget}
+          style={{ flex: 1 }}
+          accessibilityElementsHidden={dialogOpen}
+          importantForAccessibility={
+            dialogOpen ? "no-hide-descendants" : "auto"
+          }
+        >
+          {match ? (
             <Board
               key={`${boardRevision}-${match.results.length}`}
               match={match}
@@ -369,28 +399,30 @@ function Counter() {
               adjust={adjust}
               menu={() => setSheet("options")}
             />
-          </View>
-        ) : (
-          <Setup
-            language={language}
-            settings={settings}
-            change={(settings) => setData((prev) => ({ ...prev, settings }))}
-            start={start}
-            openSettings={() => setSheet("preferences")}
-          />
-        )}
+          ) : (
+            <Setup
+              language={language}
+              settings={settings}
+              change={(settings) => setData((prev) => ({ ...prev, settings }))}
+              start={start}
+              openSettings={() => {
+                Keyboard.dismiss();
+                setSheet("preferences");
+              }}
+            />
+          )}
+        </BlurTargetView>
         {dialogOpen &&
           (inlineDialog ? (
             <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-              {dialog}
+              {overlay}
             </View>
           ) : (
             <Modal
               transparent
-              animationType="fade"
               onRequestClose={finish === undefined ? close : undefined}
             >
-              {dialog}
+              {overlay}
             </Modal>
           ))}
       </GameScreen>
