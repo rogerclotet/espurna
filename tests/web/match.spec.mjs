@@ -8,10 +8,16 @@ test("reopening the app restores the score and life totals of an active match", 
   await page.getByRole("textbox", { name: "Starting life" }).fill("37");
   await page.getByRole("button", { name: "Start match" }).click();
 
-  const removeLife = page.getByRole("button", { name: /, Remove life$/ }).first();
+  const lifeControls = page.getByRole("button", { name: /, Remove life$/ });
+  const removeLife = lifeControls.first();
   const color = (await removeLife.getAttribute("aria-label")).split(", ")[0];
+  const bottomColor = (
+    await lifeControls.last().getAttribute("aria-label")
+  ).split(", ")[0];
   await page.getByRole("button", { name: "Match options" }).click();
-  await page.getByRole("button", { name: "Record game result" }).click();
+  await page.getByRole("button", { name: "Result", exact: true }).click();
+  const results = page.getByRole("button", { name: / wins$|^Draw$/ });
+  await expect(results).toHaveText([`${color} wins`, `${bottomColor} wins`, "Draw"]);
   await page.getByRole("button", { name: `${color} wins` }).click();
   await removeLife.click();
 

@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
 import {
   ActivityIndicator,
   useColorScheme,
   BackHandler,
+  Keyboard,
   Modal,
   Platform,
   ScrollView,
@@ -13,23 +20,29 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { GameScreen } from "./src/GameScreen";
 import { useFonts } from "expo-font";
+import { BlurTargetView } from "expo-blur";
 import { BarlowCondensed_700Bold as Barlow } from "@expo-google-fonts/barlow-condensed/700Bold";
 import { DMSans_400Regular as DMSans } from "@expo-google-fonts/dm-sans/400Regular";
 import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold";
 import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
-import { Setup } from "./src/Setup";
-import { Board } from "./src/Board";
+import { Home } from "./src/Home";
+import { Board, boardSeatOrder } from "./src/Board";
+import { DiceOverlay } from "./src/DiceOverlay";
+import { MatchOptions, type MatchOption } from "./src/MatchOptions";
+import { OverlayBackdrop } from "./src/OverlayBackdrop";
 import { Icon } from "./src/art";
 import { Action, Button, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
   appearances,
+  diceModes,
   newMatch,
   other,
   outcome,
   record,
   resetLife,
+  rollForStart,
   seatColor,
   saved,
   score,
@@ -37,17 +50,17 @@ import {
   type Saved,
   type Seat,
   type Result,
+  type DiceRoll,
 } from "./src/match";
 
-import { Theme, light, dark } from "./src/theme";
+import { Theme, light, dark, playerTextOnLight } from "./src/theme";
 
+type MatchSheet = Exclude<MatchOption, "dice"> | { roll: DiceRoll };
 type Sheet =
   | "options"
-  | "preferences"
-  | "result"
-  | "leave"
-  | "reset"
+  | MatchSheet
   | { zero: Seat }
+  | { closingOptionsTo: MatchSheet | null }
   | null;
 const key = "espurna.duel.v1";
 function initial(): Saved {
@@ -55,6 +68,7 @@ function initial(): Saved {
   return {
     settings: { life: 20, bestOf: 1 },
     appearance: "system",
+    dice: "d20",
     language: code === "ca" || code === "es" ? code : "en",
     match: null,
   };
@@ -73,6 +87,7 @@ function Counter() {
   const [attempt, setAttempt] = useState(0);
   const [writeFailed, setWriteFailed] = useState(false);
   const writes = useRef(Promise.resolve());
+  const screenBlurTarget = useRef<ComponentRef<typeof BlurTargetView>>(null);
   const [boardRevision, setBoardRevision] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [fontsLoaded, fontError] = useFonts({ Barlow, DMSans, DMSansBold });
@@ -101,7 +116,7 @@ function Counter() {
       .catch(() => setWriteFailed(true));
   }, [data, ready]);
 
-  const { match, language, settings } = data;
+  const { match, language, settings, dice } = data;
   const system = useColorScheme();
   const theme =
     (data.appearance === "system" ? system : data.appearance) === "dark"
@@ -109,23 +124,35 @@ function Counter() {
       : light;
   const t = strings[language];
   const finish = match ? outcome(match) : undefined;
+  const playing = match !== null;
   const dialogOpen = sheet !== null || finish !== undefined;
-  const inlineDialog = match !== null && Platform.OS !== "web";
+  const inlineDialog = Platform.OS !== "web";
+  const close = useCallback(() => {
+    setSheet((current) => {
+      if (current === "options") return { closingOptionsTo: null };
+      if (current && typeof current === "object" && "closingOptionsTo" in current)
+        return current;
+      return playing && current === "preferences" ? "options" : null;
+    });
+  }, [playing]);
+  const finishClosingOptions = useCallback(() => {
+    setSheet((current) =>
+      current && typeof current === "object" && "closingOptionsTo" in current
+        ? current.closingOptionsTo
+        : current,
+    );
+  }, []);
   useEffect(() => {
     if (!inlineDialog || !dialogOpen) return;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (finish === undefined)
-          setSheet(sheet === "preferences" ? "options" : null);
+        if (finish === undefined) close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [inlineDialog, dialogOpen, finish, sheet]);
-  function close() {
-    setSheet(match && sheet === "preferences" ? "options" : null);
-  }
+  }, [inlineDialog, dialogOpen, finish, close]);
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
     if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
@@ -143,24 +170,42 @@ function Counter() {
     );
     close();
   }
-  function start() {
+  function start(roll: DiceRoll | null) {
+    Keyboard.dismiss();
     setBoardRevision((n) => n + 1);
     setData({ ...data, match: newMatch(settings) });
-    close();
+    setSheet(roll ? { roll } : null);
   }
-  function leave() {
+  function goHome() {
     setData({ ...data, match: null });
     close();
   }
-  const zero = sheet && typeof sheet === "object" ? sheet.zero : undefined;
-  const resultLabel = (game: Match, r: Result) =>
-    r === "draw" ? t.draw : t.colors[seatColor(game, r)] + " " + t.wins;
+  const zero =
+    sheet && typeof sheet === "object" && "zero" in sheet ? sheet.zero : undefined;
+  const roll =
+    sheet && typeof sheet === "object" && "roll" in sheet ? sheet.roll : null;
+  function playerName(game: Match, seat: Seat, onLight = theme === light) {
+    const color = seatColor(game, seat);
+    return (
+      <Text style={{ color: onLight ? playerTextOnLight[color] : color }}>
+        {t.colors[color]}
+      </Text>
+    );
+  }
+  function resultLabel(game: Match, result: Result, onLight?: boolean) {
+    if (result === "draw") return t.draw;
+    return (
+      <>
+        {playerName(game, result, onLight)} {t.wins}
+      </>
+    );
+  }
   const title =
     finish !== undefined
       ? t.finished
-      : zero !== undefined && match
-        ? t.colors[seatColor(match, zero)] + " " + t.zero
-        : sheet === "preferences"
+      : zero !== undefined && match ? (
+          <>{playerName(match, zero)} {t.zero}</>
+        ) : sheet === "preferences"
           ? t.settings
           : sheet === "result"
             ? t.result
@@ -191,7 +236,7 @@ function Counter() {
               }}
             />
             <Action
-              label={t.leave}
+              label={t.goHome}
               onPress={() => {
                 setData(initial());
                 setReady(true);
@@ -203,11 +248,15 @@ function Counter() {
         )}
       </SafeAreaView>
     );
-  const dialog = dialogOpen && (
+  const closingOptions =
+    sheet !== null && typeof sheet === "object" && "closingOptionsTo" in sheet;
+  const matchOptionsOpen =
+    (sheet === "options" || closingOptions) && finish === undefined;
+  const sheetDialog = dialogOpen && !matchOptionsOpen && !roll && (
     <SafeAreaView
+      pointerEvents="box-none"
       style={{
         flex: 1,
-        backgroundColor: "#15201899",
         justifyContent: "center",
         alignItems: "center",
         padding: 18,
@@ -260,12 +309,26 @@ function Counter() {
                   ? "   " + score(match, 0) + " - " + score(match, 1)
                   : ""}
               </Text>
-              <Action primary label={t.rematch} onPress={start} />
-              <Action label={t.leave} onPress={leave} />
+              <Action primary label={t.rematch} onPress={() => start(null)} />
+              <Action label={t.goHome} onPress={goHome} />
             </>
           ) : sheet === "preferences" ? (
             <>
               <Text style={[ui.caption, { color: theme.muted }]}>
+                {t.startingDice}
+              </Text>
+              <View style={[ui.row, { alignItems: "stretch" }]}>
+                {diceModes.map((mode) => (
+                  <View key={mode} style={{ flex: 1 }}>
+                    <Action
+                      selected={dice === mode}
+                      label={mode === "d20" ? "D20" : mode}
+                      onPress={() => setData((prev) => ({ ...prev, dice: mode }))}
+                    />
+                  </View>
+                ))}
+              </View>
+              <Text style={[ui.caption, { color: theme.muted, marginTop: 12 }]}>
                 {t.appearance}
               </Text>
               {appearances.map((appearance) => (
@@ -290,22 +353,8 @@ function Counter() {
                 />
               ))}
             </>
-          ) : sheet === "options" ? (
-            <>
-              <Action
-                primary
-                label={t.result}
-                onPress={() => setSheet("result")}
-              />
-              <Action label={t.reset} onPress={() => setSheet("reset")} />
-              <Action
-                label={t.settings}
-                onPress={() => setSheet("preferences")}
-              />
-              <Action label={t.leave} onPress={() => setSheet("leave")} />
-            </>
           ) : sheet === "result" && match ? (
-            ([0, 1, "draw"] as const).map((r) => (
+            ([...boardSeatOrder, "draw"] as const).map((r) => (
               <Action
                 key={r}
                 label={resultLabel(match, r)}
@@ -316,7 +365,7 @@ function Counter() {
             <>
               <Action
                 primary
-                label={resultLabel(match, other(zero))}
+                label={resultLabel(match, other(zero), true)}
                 onPress={() => report(other(zero))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
@@ -326,9 +375,9 @@ function Counter() {
             <>
               <Action
                 primary
-                label={t.confirm}
+                label={sheet === "leave" ? t.goHome : t.confirm}
                 onPress={() => {
-                  if (sheet === "leave") leave();
+                  if (sheet === "leave") goHome();
                   else if (match) {
                     setBoardRevision((n) => n + 1);
                     setData({ ...data, match: resetLife(match) });
@@ -343,9 +392,35 @@ function Counter() {
       </View>
     </SafeAreaView>
   );
+  const dialog = matchOptionsOpen ? (
+    <MatchOptions
+      language={language}
+      closing={closingOptions}
+      onSelect={(option) => {
+        const next = option === "dice" ? { roll: rollForStart({ dice }) } : option;
+        setSheet((current) =>
+          current === "options" ? { closingOptionsTo: next } : current,
+        );
+      }}
+      onClose={close}
+      onClosed={finishClosingOptions}
+    />
+  ) : (
+    sheetDialog
+  );
+  const overlay = roll && match ? (
+    <DiceOverlay match={match} roll={roll} language={language} close={close} />
+  ) : (
+    <OverlayBackdrop
+      blurTarget={screenBlurTarget}
+      onDismiss={finish === undefined ? close : undefined}
+    >
+      {dialog}
+    </OverlayBackdrop>
+  );
   return (
     <Theme.Provider value={theme}>
-      <GameScreen playing={match !== null}>
+      <GameScreen playing={playing}>
         {writeFailed && (
           <Text
             accessibilityRole="alert"
@@ -354,14 +429,15 @@ function Counter() {
             {t.saveError}
           </Text>
         )}
-        {match ? (
-          <View
-            style={{ flex: 1 }}
-            accessibilityElementsHidden={dialogOpen}
-            importantForAccessibility={
-              dialogOpen ? "no-hide-descendants" : "auto"
-            }
-          >
+        <BlurTargetView
+          ref={screenBlurTarget}
+          style={{ flex: 1 }}
+          accessibilityElementsHidden={dialogOpen}
+          importantForAccessibility={
+            dialogOpen ? "no-hide-descendants" : "auto"
+          }
+        >
+          {match ? (
             <Board
               key={`${boardRevision}-${match.results.length}`}
               match={match}
@@ -369,28 +445,31 @@ function Counter() {
               adjust={adjust}
               menu={() => setSheet("options")}
             />
-          </View>
-        ) : (
-          <Setup
-            language={language}
-            settings={settings}
-            change={(settings) => setData((prev) => ({ ...prev, settings }))}
-            start={start}
-            openSettings={() => setSheet("preferences")}
-          />
-        )}
+          ) : (
+            <Home
+              language={language}
+              settings={settings}
+              change={(settings) => setData((prev) => ({ ...prev, settings }))}
+              start={() => start(null)}
+              startWithDice={() => start(rollForStart({ dice }))}
+              openSettings={() => {
+                Keyboard.dismiss();
+                setSheet("preferences");
+              }}
+            />
+          )}
+        </BlurTargetView>
         {dialogOpen &&
           (inlineDialog ? (
             <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-              {dialog}
+              {overlay}
             </View>
           ) : (
             <Modal
               transparent
-              animationType="fade"
               onRequestClose={finish === undefined ? close : undefined}
             >
-              {dialog}
+              {overlay}
             </Modal>
           ))}
       </GameScreen>

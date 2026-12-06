@@ -1,6 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newMatch, record, outcome, saved } from "../src/match.ts";
+import { newMatch, record, outcome, rollForStart, saved } from "../src/match.ts";
+
+test("start rolls reroll both players when their 2d6 totals tie", () => {
+  const faces = [6, 1, 3, 4, 1, 2, 5, 6];
+  const random = () => (faces.shift() - 0.5) / 6;
+
+  assert.deepEqual(rollForStart({ dice: "2d6", random }), {
+    dice: "2d6",
+    players: [[1, 2], [5, 6]],
+  });
+  assert.equal(faces.length, 0);
+});
+
+test("start rolls use the selected die for each player", () => {
+  for (const [dice, sides] of [["d20", 20], ["1d6", 6]]) {
+    const samples = [0.99, 0];
+    assert.deepEqual(rollForStart({ dice, random: () => samples.shift() }), {
+      dice,
+      players: [[sides], [1]],
+    });
+  }
+});
+
+test("a save without a dice preference defaults to d20", () => {
+  const settings = { bestOf: 3, life: 37 };
+  const match = newMatch(settings);
+  const restored = saved.parse({ settings, language: "en", match });
+  assert.equal(restored.dice, "d20");
+  assert.deepEqual(restored.match, match);
+});
 
 test("a drawn game and a split score keep the duel alive with its original colors and starting life", () => {
   const match = newMatch({ bestOf: 3, life: 37 });

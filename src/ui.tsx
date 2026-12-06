@@ -6,7 +6,7 @@ import {
   type PressableProps,
   type ViewStyle,
 } from "react-native";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { Icon, Spark, ink, lime } from "./art";
 
 import { useTheme } from "./theme";
@@ -75,7 +75,7 @@ export function Action({
   primary = false,
   selected,
 }: {
-  label: string;
+  label: ReactNode;
   onPress: () => void;
   primary?: boolean;
   selected?: boolean;

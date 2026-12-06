@@ -29,6 +29,6 @@ Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the ba
 
 ## At the table
 
-Choose a match length and starting life, then start the duel. Each player's controls face their side of the table. Tap the center button to record a game result, reset both life totals, change the language, or leave the match.
+Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center button to record a game result, reset both life totals, change the language, or return home.
 
-Reaching zero offers a win for the opponent. Choose another result or keep playing if appropriate. In best-of-three, a draw starts another game and the first player with two wins takes the match. The app saves the active match and setup preferences on the device.
+Reaching zero offers a win for the opponent. Choose another result or keep playing if appropriate. In best-of-three, a draw starts another game and the first player with two wins takes the match. The app saves the active match and your preferences on the device.

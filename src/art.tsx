@@ -92,6 +92,10 @@ const paths = {
   check: "m4 12 5 5L20 6",
   close: "m6 6 12 12M18 6 6 18",
   settings: "M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m6 4v6",
+  trophy: "M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8",
+  reset: "M3.5 10a8.5 8.5 0 1 1 1.8 7.5M3 5v5h5",
+  home: "m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9",
+  dice: "M12 2 21 7v10l-9 5-9-5V7l9-5ZM3 7l9 15 9-15H3Z",
   users: "M3 20v-2a5 5 0 0 1 10 0v2m2-7a5 5 0 0 1 6 5v2",
 };
 export function Icon({
