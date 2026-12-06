@@ -13,6 +13,10 @@ Use `npm run web` for a browser preview. After native configuration changes, run
 
 Run `npm run typecheck` and `npm test` to check the types and match rules. The test runner uses Node's built-in TypeScript stripping.
 
+Run `npx playwright install --only-shell chromium` once, then `npm run test:web` to test restoring a match after reloading the Expo web app.
+
+Pull requests to `main` run type checks, unit tests, and the Chromium smoke test.
+
 ## Android releases
 
 Every push to `main`, including a merge, builds a signed APK. Download `espurna-android` from that run's Artifacts section in GitHub Actions.
