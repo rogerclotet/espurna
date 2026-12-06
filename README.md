@@ -4,9 +4,24 @@ A React Native life counter for two Magic players sharing a phone or tablet. Pla
 
 ## Run locally
 
-Use Node 24.3 or later in the 24.x line. Install dependencies with `npm ci`. Use `npm run ios` for the iOS simulator or `npm run android` for an Android emulator or connected device. The native builds use Expo and require the corresponding Xcode or Android development tools. Use `npm run web` for a browser preview.
+Use Node 24.3 or later in the 24.x line and install dependencies with `npm ci`. Expo generates the native projects from `app.json` when you first build each platform.
+
+- **Android.** Install JDK 17 and set `ANDROID_HOME` to your Android SDK. Install the Android 37.0 SDK platform, Build Tools 37.0.0, NDK 27.1.12297006, and CMake 3.22.1 through Android Studio's SDK Manager. Use `npm run android` for an emulator or connected device.
+- **iOS.** On macOS, install Xcode with an iOS Simulator runtime and install CocoaPods. Use `npm run ios` for the simulator. To run on an iPhone or iPad, generate the project with `npx expo prebuild --platform ios`, select your Apple development team under Signing & Capabilities in `ios/Espurna.xcworkspace`, then use `npm run ios -- --device`.
+
+Use `npm run web` for a browser preview. After native configuration changes, run `npx expo prebuild --clean` to regenerate the projects before building again.
 
 Run `npm run typecheck` and `npm test` to check the types and match rules. The test runner uses Node's built-in TypeScript stripping.
+
+## Android releases
+
+Every push to `main`, including a merge, builds a signed APK. Download `espurna-android` from that run's Artifacts section in GitHub Actions.
+
+To publish an APK under GitHub Releases, tag a commit on `main` that contains the workflow and publish a release for that tag. Use a tag matching the version in `app.json`, such as `v0.1.0`. The workflow builds the tagged commit and attaches `espurna-android.apk` to the release. GitHub's immutable releases setting must stay off for uploads after publication.
+
+For each new version, update `expo.version` and increase `expo.android.versionCode` in `app.json` before tagging. Keep the same signing key so users can install updates over existing copies of the app.
+
+Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the base64-encoded PKCS#12 keystore with alias `espurna` and `ANDROID_KEYSTORE_PASSWORD` to its password. Keep a private backup of both because GitHub Actions secrets cannot be retrieved from the repository settings.
 
 ## At the table
 
