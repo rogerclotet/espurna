@@ -17,12 +17,13 @@ version_code=$(jq -er '.expo.android.versionCode | select(type == "number" and .
 bundle="$PWD/espurna-play.aab"
 (
   cd android
+  # Ubuntu's /bin/sh drops the dotted environment variable names Gradle expects.
   env \
     "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$keystore" \
     "ORG_GRADLE_PROJECT_android.injected.signing.store.password=$PLAY_UPLOAD_STORE_PASSWORD" \
     "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=$PLAY_UPLOAD_KEY_ALIAS" \
     "ORG_GRADLE_PROJECT_android.injected.signing.key.password=${PLAY_UPLOAD_KEY_PASSWORD:-$PLAY_UPLOAD_STORE_PASSWORD}" \
-    ./gradlew --no-daemon :app:bundleRelease
+    bash ./gradlew --no-daemon :app:bundleRelease
   cp app/build/outputs/bundle/release/app-release.aab "$bundle"
 )
 
