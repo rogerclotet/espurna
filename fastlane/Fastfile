@@ -1,0 +1,162 @@
+require "base64"
+require "json"
+require "tmpdir"
+
+ROOT = File.expand_path("..", __dir__)
+EXPO = JSON.parse(File.read(File.join(ROOT, "app.json"))).fetch("expo")
+BUNDLE_ID = EXPO.fetch("ios").fetch("bundleIdentifier")
+VERSION = EXPO.fetch("version")
+BUILD_NUMBER = EXPO.fetch("ios").fetch("buildNumber")
+IPA = File.join(ROOT, "espurna-app-store.ipa")
+
+def required_env(name)
+  value = ENV[name]
+  UI.user_error!("Set #{name} in the app-store environment") if value.to_s.empty?
+  value
+end
+
+def verify_ipa
+  analyser = FastlaneCore::IpaFileAnalyser
+  actual = [
+    analyser.fetch_app_identifier(IPA),
+    analyser.fetch_app_version(IPA),
+    analyser.fetch_app_build(IPA)
+  ]
+  UI.user_error!("Unexpected IPA identifier, version or build number: #{actual.join(' / ')}") unless
+    actual == [BUNDLE_ID, VERSION, BUILD_NUMBER]
+end
+
+platform :ios do
+  desc "Build an App Store distribution IPA"
+  lane :build_store do
+    team = required_env("IOS_TEAM_ID")
+    certificate = required_env("IOS_DISTRIBUTION_P12_BASE64")
+    password = required_env("IOS_DISTRIBUTION_P12_PASSWORD")
+    profile = required_env("IOS_PROVISIONING_PROFILE_BASE64")
+    setup_ci(set_default_keychain: false)
+
+    Dir.mktmpdir("espurna-signing") do |dir|
+      certificate_path = File.join(dir, "distribution.p12")
+      profile_path = File.join(dir, "espurna.mobileprovision")
+      File.binwrite(certificate_path, Base64.strict_decode64(certificate))
+      File.binwrite(profile_path, Base64.strict_decode64(profile))
+
+      import_certificate(
+        certificate_path: certificate_path,
+        certificate_password: password,
+        keychain_name: ENV.fetch("MATCH_KEYCHAIN_NAME"),
+        keychain_password: ENV.fetch("MATCH_KEYCHAIN_PASSWORD")
+      )
+      install_provisioning_profile(path: profile_path)
+      profile_uuid = FastlaneCore::ProvisioningProfile.uuid(profile_path)
+
+      update_code_signing_settings(
+        path: File.join(ROOT, "ios/Espurna.xcodeproj"),
+        targets: ["Espurna"],
+        build_configurations: ["Release"],
+        use_automatic_signing: false,
+        code_sign_identity: "Apple Distribution",
+        profile_uuid: profile_uuid,
+        team_id: team
+      )
+      build_app(
+        workspace: File.join(ROOT, "ios/Espurna.xcworkspace"),
+        scheme: "Espurna",
+        configuration: "Release",
+        output_directory: ROOT,
+        output_name: File.basename(IPA),
+        export_method: "app-store",
+        skip_profile_detection: true,
+        export_options: {
+          signingStyle: "manual",
+          signingCertificate: "Apple Distribution",
+          teamID: team,
+          manageAppVersionAndBuildNumber: false,
+          provisioningProfiles: { BUNDLE_ID => profile_uuid }
+        }
+      )
+    end
+    verify_ipa
+  ensure
+    delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"]) if ENV["MATCH_KEYCHAIN_NAME"]
+  end
+
+  desc "Upload and send the exact release build to App Review"
+  lane :submit_store do
+    verify_ipa
+    key = app_store_connect_api_key(
+      key_id: required_env("ASC_KEY_ID"),
+      issuer_id: required_env("ASC_ISSUER_ID"),
+      key_content: required_env("ASC_KEY_BASE64"),
+      is_key_content_base64: true
+    )
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("Create the App Store Connect record for #{BUNDLE_ID}") unless app
+
+    build = Spaceship::ConnectAPI::Build.all(
+      app_id: app.id, version: VERSION, build_number: BUILD_NUMBER, platform: "IOS"
+    ).first
+    unless build
+      upload_to_testflight(
+        ipa: IPA,
+        api_key: key,
+        app_identifier: BUNDLE_ID,
+        skip_submission: true,
+        skip_waiting_for_build_processing: true
+      )
+    end
+    unless build&.processed?
+      build = FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+        app_id: app.id, platform: "ios", app_version: VERSION, build_version: BUILD_NUMBER,
+        poll_interval: 30, timeout_duration: 1800, select_latest: false,
+        return_spaceship_testflight_build: false
+      )
+    end
+    UI.user_error!("App Store Connect build processing ended in #{build.processing_state}") unless
+      build.processing_state == "VALID"
+
+    version = app.get_app_store_versions(filter: { platform: "IOS", versionString: VERSION }, includes: "build").first
+    submitted_states = %w[WAITING_FOR_REVIEW IN_REVIEW PENDING_DEVELOPER_RELEASE PENDING_APPLE_RELEASE
+                          PROCESSING_FOR_DISTRIBUTION READY_FOR_DISTRIBUTION READY_FOR_SALE]
+    if version && submitted_states.include?(version.app_version_state || version.app_store_state)
+      UI.user_error!("#{VERSION} was submitted with a different build") unless version.build&.id == build.id
+      UI.success("#{VERSION} (#{BUILD_NUMBER}) is already submitted")
+      next
+    end
+    if app.get_in_progress_review_submission(platform: "IOS")
+      UI.user_error!("Finish the current App Review submission before submitting #{VERSION}")
+    end
+    editable = app.get_edit_app_store_version(platform: "IOS")
+    if editable && editable.version_string != VERSION
+      UI.user_error!("App Store Connect has an editable version #{editable.version_string}. Resolve it before submitting #{VERSION}.")
+    end
+
+    compliance = {}
+    if build.uses_non_exempt_encryption.nil?
+      answer = ENV["IOS_USES_NON_EXEMPT_ENCRYPTION"]
+      UI.user_error!("Set export compliance on the build in App Store Connect, or confirm it is exempt and set IOS_USES_NON_EXEMPT_ENCRYPTION=false") unless answer == "false"
+      compliance[:export_compliance_uses_encryption] = false
+    end
+    notes = Dir.glob(File.join(ROOT, "store/release-notes/*.txt")).to_h do |path|
+      [File.basename(path, ".txt"), File.read(path).strip]
+    end
+
+    Dir.mktmpdir("espurna-metadata") do |metadata|
+      upload_to_app_store(
+        api_key: key,
+        app_identifier: BUNDLE_ID,
+        app_version: VERSION,
+        build_number: BUILD_NUMBER,
+        skip_binary_upload: true,
+        skip_screenshots: true,
+        metadata_path: metadata,
+        release_notes: notes,
+        force: true,
+        run_precheck_before_submit: false,
+        submission_information: compliance,
+        automatic_release: true,
+        submit_for_review: true
+      )
+    end
+  end
+end
