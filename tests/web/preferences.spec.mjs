@@ -6,9 +6,10 @@ test("appearance follows the system until overridden and settings persist across
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  const heading = page.getByRole("heading", { name: "Match setup" });
-  await expect(heading).toBeVisible();
-  const color = () => heading.evaluate((el) => getComputedStyle(el).color);
+  const settingsLabel = button("Settings").getByText("Settings");
+  await expect(settingsLabel).toBeVisible();
+  const color = () =>
+    settingsLabel.evaluate((el) => getComputedStyle(el).color);
   const darkInk = await color();
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(color).not.toBe(darkInk);
@@ -17,9 +18,10 @@ test("appearance follows the system until overridden and settings persist across
   await button("Català").click();
   await button("Tanca").click();
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Configura la partida" }),
-  ).toHaveCSS("color", darkInk);
+  await expect(button("Configuració").getByText("Configuració")).toHaveCSS(
+    "color",
+    darkInk,
+  );
   await button("Comença el matx").click();
   await button("Opcions del matx").click();
   await button("Configuració").click();

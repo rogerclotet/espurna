@@ -16,6 +16,11 @@ export function Spark({ size = 30, color = ink }) {
 export function DuelArt() {
   return (
     <Svg width="100%" height="100%" viewBox="0 0 220 166">
+      <G fill="none" stroke="#BC795E" strokeWidth="1">
+        {[42, 53, 65, 78, 92, 107, 123, 140].map((radius) => (
+          <Circle key={radius} cx="118" cy="85" r={radius} />
+        ))}
+      </G>
       <G transform="translate(53 23) rotate(-17 44 60)">
         <Rect
           width="88"

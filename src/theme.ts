@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import { ink, paper } from "./art";
 
 export const light = {
+  ticket: "#DED1F0",
   background: paper,
   text: ink,
   muted: "#4B5348",
@@ -11,6 +12,7 @@ export const light = {
   error: "#833426",
 };
 export const dark: typeof light = {
+  ticket: "#B7A7CD",
   background: "#18201C",
   text: "#F4F2E5",
   muted: "#BCC9BB",
