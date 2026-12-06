@@ -24,9 +24,11 @@ const match = z.object({
   swap: z.boolean(),
 });
 export const appearances = ["system", "light", "dark"] as const;
+export const diceModes = ["d20", "1d6", "2d6"] as const;
 export const saved = z.object({
   settings,
   appearance: z.enum(appearances).default("system"),
+  dice: z.enum(diceModes).default("d20"),
   language: z.enum(["ca", "es", "en"]),
   match: match.nullable(),
 });
@@ -34,6 +36,34 @@ export type Saved = z.infer<typeof saved>;
 export type Settings = Saved["settings"];
 export type Match = z.infer<typeof match>;
 export type Result = z.infer<typeof result>;
+export type DiceMode = Saved["dice"];
+export type DiceFaces = [number] | [number, number];
+export type DiceRoll = {
+  dice: DiceMode;
+  players: [DiceFaces, DiceFaces];
+};
+
+export function diceTotal(faces: DiceFaces) {
+  return faces[0] + (faces[1] ?? 0);
+}
+
+export function rollForStart({
+  dice,
+  random = Math.random,
+}: {
+  dice: DiceMode;
+  random?: () => number;
+}): DiceRoll {
+  const sides = dice === "d20" ? 20 : 6;
+  const face = () => Math.floor(random() * sides) + 1;
+  const roll = (): DiceFaces => (dice === "2d6" ? [face(), face()] : [face()]);
+  while (true) {
+    const first = roll();
+    const second = roll();
+    if (diceTotal(first) !== diceTotal(second))
+      return { dice, players: [first, second] };
+  }
+}
 
 export function seatColor(match: Match, seat: Seat) {
   return pairs[match.pair][match.swap ? other(seat) : seat];

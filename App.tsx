@@ -28,6 +28,7 @@ import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Setup } from "./src/Setup";
 import { Board } from "./src/Board";
+import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
 import { OverlayBackdrop } from "./src/OverlayBackdrop";
 import { Icon } from "./src/art";
@@ -35,11 +36,13 @@ import { Action, Button, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
   appearances,
+  diceModes,
   newMatch,
   other,
   outcome,
   record,
   resetLife,
+  rollForStart,
   seatColor,
   saved,
   score,
@@ -47,15 +50,17 @@ import {
   type Saved,
   type Seat,
   type Result,
+  type DiceRoll,
 } from "./src/match";
 
 import { Theme, light, dark } from "./src/theme";
 
+type MatchSheet = Exclude<MatchOption, "dice"> | { roll: DiceRoll };
 type Sheet =
   | "options"
-  | MatchOption
+  | MatchSheet
   | { zero: Seat }
-  | { closingOptionsTo: MatchOption | null }
+  | { closingOptionsTo: MatchSheet | null }
   | null;
 const key = "espurna.duel.v1";
 function initial(): Saved {
@@ -63,6 +68,7 @@ function initial(): Saved {
   return {
     settings: { life: 20, bestOf: 1 },
     appearance: "system",
+    dice: "d20",
     language: code === "ca" || code === "es" ? code : "en",
     match: null,
   };
@@ -110,7 +116,7 @@ function Counter() {
       .catch(() => setWriteFailed(true));
   }, [data, ready]);
 
-  const { match, language, settings } = data;
+  const { match, language, settings, dice } = data;
   const system = useColorScheme();
   const theme =
     (data.appearance === "system" ? system : data.appearance) === "dark"
@@ -164,10 +170,11 @@ function Counter() {
     );
     close();
   }
-  function start() {
+  function start(roll: DiceRoll | null) {
+    Keyboard.dismiss();
     setBoardRevision((n) => n + 1);
     setData({ ...data, match: newMatch(settings) });
-    close();
+    setSheet(roll ? { roll } : null);
   }
   function leave() {
     setData({ ...data, match: null });
@@ -175,6 +182,8 @@ function Counter() {
   }
   const zero =
     sheet && typeof sheet === "object" && "zero" in sheet ? sheet.zero : undefined;
+  const roll =
+    sheet && typeof sheet === "object" && "roll" in sheet ? sheet.roll : null;
   const resultLabel = (game: Match, r: Result) =>
     r === "draw" ? t.draw : t.colors[seatColor(game, r)] + " " + t.wins;
   const title =
@@ -229,7 +238,7 @@ function Counter() {
     sheet !== null && typeof sheet === "object" && "closingOptionsTo" in sheet;
   const matchOptionsOpen =
     (sheet === "options" || closingOptions) && finish === undefined;
-  const sheetDialog = dialogOpen && !matchOptionsOpen && (
+  const sheetDialog = dialogOpen && !matchOptionsOpen && !roll && (
     <SafeAreaView
       style={{
         flex: 1,
@@ -285,12 +294,26 @@ function Counter() {
                   ? "   " + score(match, 0) + " - " + score(match, 1)
                   : ""}
               </Text>
-              <Action primary label={t.rematch} onPress={start} />
+              <Action primary label={t.rematch} onPress={() => start(null)} />
               <Action label={t.leave} onPress={leave} />
             </>
           ) : sheet === "preferences" ? (
             <>
               <Text style={[ui.caption, { color: theme.muted }]}>
+                {t.startingDice}
+              </Text>
+              <View style={[ui.row, { alignItems: "stretch" }]}>
+                {diceModes.map((mode) => (
+                  <View key={mode} style={{ flex: 1 }}>
+                    <Action
+                      selected={dice === mode}
+                      label={mode === "d20" ? "D20" : mode}
+                      onPress={() => setData((prev) => ({ ...prev, dice: mode }))}
+                    />
+                  </View>
+                ))}
+              </View>
+              <Text style={[ui.caption, { color: theme.muted, marginTop: 12 }]}>
                 {t.appearance}
               </Text>
               {appearances.map((appearance) => (
@@ -358,18 +381,21 @@ function Counter() {
     <MatchOptions
       language={language}
       closing={closingOptions}
-      onSelect={(option) =>
+      onSelect={(option) => {
+        const next = option === "dice" ? { roll: rollForStart({ dice }) } : option;
         setSheet((current) =>
-          current === "options" ? { closingOptionsTo: option } : current,
-        )
-      }
+          current === "options" ? { closingOptionsTo: next } : current,
+        );
+      }}
       onClose={close}
       onClosed={finishClosingOptions}
     />
   ) : (
     sheetDialog
   );
-  const overlay = (
+  const overlay = roll && match ? (
+    <DiceOverlay match={match} roll={roll} language={language} close={close} />
+  ) : (
     <OverlayBackdrop blurTarget={screenBlurTarget}>{dialog}</OverlayBackdrop>
   );
   return (
@@ -404,7 +430,8 @@ function Counter() {
               language={language}
               settings={settings}
               change={(settings) => setData((prev) => ({ ...prev, settings }))}
-              start={start}
+              start={() => start(null)}
+              startWithDice={() => start(rollForStart({ dice }))}
               openSettings={() => {
                 Keyboard.dismiss();
                 setSheet("preferences");

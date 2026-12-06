@@ -12,6 +12,7 @@ type Props = {
   settings: Settings;
   change: (s: Settings) => void;
   start: () => void;
+  startWithDice: () => void;
   openSettings: () => void;
 };
 export function Setup({
@@ -19,6 +20,7 @@ export function Setup({
   settings,
   change,
   start,
+  startWithDice,
   openSettings,
 }: Props) {
   const theme = useTheme();
@@ -260,6 +262,22 @@ export function Setup({
         >
           <Text style={[ui.label, { color: ink }]}>{t.start}</Text>
           <Icon name="arrow" color={ink} />
+        </Button>
+        <Button
+          onPress={startWithDice}
+          disabled={!valid}
+          style={{
+            ...ui.outline,
+            ...ui.between,
+            marginTop: 8,
+            paddingHorizontal: 21,
+            borderColor: theme.line,
+          }}
+        >
+          <Text style={[ui.label, { color: theme.text, flex: 1 }]}>
+            {t.startWithDice}
+          </Text>
+          <Icon name="dice" color={theme.text} />
         </Button>
       </View>
     </ScrollView>

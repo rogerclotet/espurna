@@ -18,9 +18,10 @@ import { Button, bold } from "./ui";
 
 const actions = [
   { sheet: "result", label: "gameResult", icon: "trophy", angle: 0 },
-  { sheet: "reset", label: "reset", icon: "reset", angle: 90 },
-  { sheet: "leave", label: "home", icon: "home", angle: 180 },
-  { sheet: "preferences", label: "settings", icon: "settings", angle: 270 },
+  { sheet: "dice", label: "rollDice", icon: "dice", angle: 72 },
+  { sheet: "reset", label: "reset", icon: "reset", angle: 144 },
+  { sheet: "leave", label: "home", icon: "home", angle: 216 },
+  { sheet: "preferences", label: "settings", icon: "settings", angle: 288 },
 ] as const satisfies readonly {
   sheet: string;
   label: keyof (typeof strings)[Language];
@@ -126,7 +127,7 @@ export function MatchOptions({
             const radians = (angle * Math.PI) / 180;
             const x = diameter / 2 + Math.sin(radians) * orbitRadius;
             const y = diameter / 2 - Math.cos(radians) * orbitRadius;
-            const actionWidth = diameter * (angle % 180 === 0 ? 0.58 : 0.34);
+            const actionWidth = diameter * 0.34;
             return (
               <Button
                 key={sheet}
