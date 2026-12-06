@@ -15,7 +15,7 @@ Run `npm run typecheck` and `npm test` to check the types and match rules. The t
 
 Run `npx playwright install --only-shell chromium` once, then `npm run test:web` to test restoring a match after reloading the Expo web app.
 
-Pull requests to `main` run type checks, unit tests, and the Chromium smoke test. Changes to Android build inputs also assemble a release APK without production signing credentials.
+Pull requests to `main` run type checks, unit tests, and the Chromium smoke test.
 
 ## Android releases
 

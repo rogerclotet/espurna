@@ -23,10 +23,25 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: package-lock.json
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "build-tools;$ANDROID_BUILD_TOOLS" \
+            "ndk;27.1.12297006" "cmake;3.22.1"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - uses: ./.github/actions/build-android
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build the release APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease
       - name: Sign and verify the APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
