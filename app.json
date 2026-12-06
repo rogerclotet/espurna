@@ -13,7 +13,11 @@
     },
     "android": {
       "package": "app.espurna.duel",
-      "versionCode": 1
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#20271F"
+      }
     },
     "plugins": [
       "expo-font",
