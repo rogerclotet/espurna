@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Espurna",
+    "slug": "espurna",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.espurna.duel",
+      "requireFullScreen": true
+    },
+    "android": { "package": "app.espurna.duel" },
+    "plugins": [
+      "expo-font",
+      ["expo-localization", { "supportedLocales": ["ca", "es", "en"] }]
+    ]
+  }
+}

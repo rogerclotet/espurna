@@ -1,0 +1,359 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  BackHandler,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { GameScreen } from "./src/GameScreen";
+import { useFonts } from "expo-font";
+import { BarlowCondensed_700Bold as Barlow } from "@expo-google-fonts/barlow-condensed/700Bold";
+import { DMSans_400Regular as DMSans } from "@expo-google-fonts/dm-sans/400Regular";
+import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold";
+import { getLocales } from "expo-localization";
+import Storage from "@react-native-async-storage/async-storage";
+import { Setup } from "./src/Setup";
+import { Board } from "./src/Board";
+import { Icon, ink, paper } from "./src/art";
+import { Action, Button, ui } from "./src/ui";
+import { languages, strings } from "./src/strings";
+import {
+  newMatch,
+  other,
+  outcome,
+  record,
+  resetLife,
+  seatColor,
+  saved,
+  score,
+  type Match,
+  type Saved,
+  type Seat,
+  type Result,
+} from "./src/match";
+
+type Sheet =
+  "options" | "language" | "result" | "leave" | "reset" | { zero: Seat } | null;
+const key = "espurna.duel.v1";
+function initial(): Saved {
+  const code = getLocales()[0]?.languageCode;
+  return {
+    settings: { life: 20, bestOf: 1 },
+    language: code === "ca" || code === "es" ? code : "en",
+    match: null,
+  };
+}
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Counter />
+    </SafeAreaProvider>
+  );
+}
+function Counter() {
+  const [data, setData] = useState(initial);
+  const [ready, setReady] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [writeFailed, setWriteFailed] = useState(false);
+  const writes = useRef(Promise.resolve());
+  const [boardRevision, setBoardRevision] = useState(0);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [fontsLoaded, fontError] = useFonts({ Barlow, DMSans, DMSansBold });
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      try {
+        const raw = await Storage.getItem(key);
+        if (!active) return;
+        if (raw) setData(saved.parse(JSON.parse(raw)));
+        setReady(true);
+      } catch {
+        if (active) setReadFailed(true);
+      }
+    }
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+  useEffect(() => {
+    if (!ready) return;
+    writes.current = writes.current
+      .then(() => Storage.setItem(key, JSON.stringify(data)))
+      .then(() => setWriteFailed(false))
+      .catch(() => setWriteFailed(true));
+  }, [data, ready]);
+
+  const { match, language, settings } = data;
+  const t = strings[language];
+  const finish = match ? outcome(match) : undefined;
+  const dialogOpen = sheet !== null || finish !== undefined;
+  const inlineDialog = match !== null && Platform.OS !== "web";
+  useEffect(() => {
+    if (!inlineDialog || !dialogOpen) return;
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (finish === undefined) setSheet(null);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [inlineDialog, dialogOpen, finish]);
+  function close() {
+    setSheet(null);
+  }
+  function adjust(seat: Seat, delta: number) {
+    if (!match || finish !== undefined) return;
+    if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
+      setSheet({ zero: seat });
+    setData((prev) => {
+      if (!prev.match) return prev;
+      const life: [number, number] = [...prev.match.life];
+      life[seat] += delta;
+      return { ...prev, match: { ...prev.match, life } };
+    });
+  }
+  function report(result: Result) {
+    setData((prev) =>
+      prev.match ? { ...prev, match: record(prev.match, result) } : prev,
+    );
+    close();
+  }
+  function start() {
+    setBoardRevision((n) => n + 1);
+    setData({ ...data, match: newMatch(settings) });
+    close();
+  }
+  function leave() {
+    setData({ ...data, match: null });
+    close();
+  }
+  const zero = sheet && typeof sheet === "object" ? sheet.zero : undefined;
+  const resultLabel = (game: Match, r: Result) =>
+    r === "draw" ? t.draw : t.colors[seatColor(game, r)] + " " + t.wins;
+  const title =
+    finish !== undefined
+      ? t.finished
+      : zero !== undefined && match
+        ? t.colors[seatColor(match, zero)] + " " + t.zero
+        : sheet === "language"
+          ? t.lang
+          : sheet === "result"
+            ? t.result
+            : sheet === "reset"
+              ? t.resetAsk
+              : sheet === "leave"
+                ? t.leaveAsk
+                : t.options;
+
+  if (!ready || (!fontsLoaded && !fontError))
+    return (
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: paper,
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        {readFailed ? (
+          <>
+            <Text>{t.loadError}</Text>
+            <Action
+              label={t.retry}
+              onPress={() => {
+                setReadFailed(false);
+                setAttempt(attempt + 1);
+              }}
+            />
+            <Action
+              label={t.leave}
+              onPress={() => {
+                setData(initial());
+                setReady(true);
+              }}
+            />
+          </>
+        ) : (
+          <ActivityIndicator color={ink} />
+        )}
+      </SafeAreaView>
+    );
+  const dialog = dialogOpen && (
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor: "#15201899",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 18,
+      }}
+    >
+      <View
+        style={{
+          maxHeight: "94%",
+          width: "100%",
+          maxWidth: 420,
+          backgroundColor: paper,
+          borderRadius: 24,
+          padding: 22,
+        }}
+      >
+        <ScrollView
+          contentContainerStyle={{ gap: 10 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={{ ...ui.between, marginBottom: 8 }}>
+            <Text
+              accessibilityRole="header"
+              style={[ui.title, { fontSize: 35, lineHeight: 40, flex: 1 }]}
+            >
+              {title}
+            </Text>
+            {finish === undefined && (
+              <Button
+                accessibilityLabel={t.close}
+                onPress={close}
+                style={{
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Icon name="close" />
+              </Button>
+            )}
+          </View>
+          {finish !== undefined && match ? (
+            <>
+              <Text style={[ui.label, { marginBottom: 12 }]}>
+                {resultLabel(match, finish)}
+                {settings.bestOf === 3
+                  ? "   " + score(match, 0) + " - " + score(match, 1)
+                  : ""}
+              </Text>
+              <Action primary label={t.rematch} onPress={start} />
+              <Action label={t.leave} onPress={leave} />
+            </>
+          ) : sheet === "language" ? (
+            (["ca", "es", "en"] as const).map((code) => (
+              <Action
+                key={code}
+                primary={code === language}
+                label={languages[code]}
+                onPress={() => {
+                  setData({ ...data, language: code });
+                  close();
+                }}
+              />
+            ))
+          ) : sheet === "options" ? (
+            <>
+              <Action
+                primary
+                label={t.result}
+                onPress={() => setSheet("result")}
+              />
+              <Action label={t.reset} onPress={() => setSheet("reset")} />
+              <Action label={t.lang} onPress={() => setSheet("language")} />
+              <Action label={t.leave} onPress={() => setSheet("leave")} />
+            </>
+          ) : sheet === "result" && match ? (
+            ([0, 1, "draw"] as const).map((r) => (
+              <Action
+                key={r}
+                label={resultLabel(match, r)}
+                onPress={() => report(r)}
+              />
+            ))
+          ) : zero !== undefined && match ? (
+            <>
+              <Action
+                primary
+                label={resultLabel(match, other(zero))}
+                onPress={() => report(other(zero))}
+              />
+              <Action label={t.result} onPress={() => setSheet("result")} />
+              <Action label={t.resume} onPress={close} />
+            </>
+          ) : (
+            <>
+              <Action
+                primary
+                label={t.confirm}
+                onPress={() => {
+                  if (sheet === "leave") leave();
+                  else if (match) {
+                    setBoardRevision((n) => n + 1);
+                    setData({ ...data, match: resetLife(match) });
+                    close();
+                  }
+                }}
+              />
+              <Action label={t.cancel} onPress={close} />
+            </>
+          )}
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
+  return (
+    <GameScreen playing={match !== null}>
+      {writeFailed && (
+        <Text
+          accessibilityRole="alert"
+          style={{ backgroundColor: paper, color: ink }}
+        >
+          {t.saveError}
+        </Text>
+      )}
+      {match ? (
+        <View
+          style={{ flex: 1 }}
+          accessibilityElementsHidden={dialogOpen}
+          importantForAccessibility={
+            dialogOpen ? "no-hide-descendants" : "auto"
+          }
+        >
+          <Board
+            key={`${boardRevision}-${match.results.length}`}
+            match={match}
+            language={language}
+            adjust={adjust}
+            menu={() => setSheet("options")}
+          />
+        </View>
+      ) : (
+        <Setup
+          language={language}
+          settings={settings}
+          change={(settings) => setData((prev) => ({ ...prev, settings }))}
+          start={start}
+          chooseLanguage={() => setSheet("language")}
+        />
+      )}
+      {dialogOpen &&
+        (inlineDialog ? (
+          <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+            {dialog}
+          </View>
+        ) : (
+          <Modal
+            transparent
+            animationType="fade"
+            onRequestClose={finish === undefined ? close : undefined}
+          >
+            {dialog}
+          </Modal>
+        ))}
+    </GameScreen>
+  );
+}
