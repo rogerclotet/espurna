@@ -5,6 +5,8 @@ import { Button, display, ui } from "./ui";
 import { seatColor, score, type Match, type Seat } from "./match";
 import { strings, type Language } from "./strings";
 
+export const boardSeatOrder = [1, 0] as const;
+
 type Props = {
   match: Match;
   language: Language;
@@ -17,7 +19,7 @@ export function Board({ match, language, adjust, menu }: Props) {
   const numberSize = Math.min(width * 0.32, height * 0.21, 200);
   return (
     <View style={{ flex: 1, gap: 6, backgroundColor: boardBlack }}>
-      {([1, 0] as const).map((seat) => (
+      {boardSeatOrder.map((seat) => (
         <PlayerZone
           key={seat}
           seat={seat}

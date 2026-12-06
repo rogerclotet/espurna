@@ -27,7 +27,7 @@ import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold
 import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Setup } from "./src/Setup";
-import { Board } from "./src/Board";
+import { Board, boardSeatOrder } from "./src/Board";
 import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
 import { OverlayBackdrop } from "./src/OverlayBackdrop";
@@ -53,7 +53,7 @@ import {
   type DiceRoll,
 } from "./src/match";
 
-import { Theme, light, dark } from "./src/theme";
+import { Theme, light, dark, playerTextOnLight } from "./src/theme";
 
 type MatchSheet = Exclude<MatchOption, "dice"> | { roll: DiceRoll };
 type Sheet =
@@ -184,14 +184,28 @@ function Counter() {
     sheet && typeof sheet === "object" && "zero" in sheet ? sheet.zero : undefined;
   const roll =
     sheet && typeof sheet === "object" && "roll" in sheet ? sheet.roll : null;
-  const resultLabel = (game: Match, r: Result) =>
-    r === "draw" ? t.draw : t.colors[seatColor(game, r)] + " " + t.wins;
+  function playerName(game: Match, seat: Seat, onLight = theme === light) {
+    const color = seatColor(game, seat);
+    return (
+      <Text style={{ color: onLight ? playerTextOnLight[color] : color }}>
+        {t.colors[color]}
+      </Text>
+    );
+  }
+  function resultLabel(game: Match, result: Result, onLight?: boolean) {
+    if (result === "draw") return t.draw;
+    return (
+      <>
+        {playerName(game, result, onLight)} {t.wins}
+      </>
+    );
+  }
   const title =
     finish !== undefined
       ? t.finished
-      : zero !== undefined && match
-        ? t.colors[seatColor(match, zero)] + " " + t.zero
-        : sheet === "preferences"
+      : zero !== undefined && match ? (
+          <>{playerName(match, zero)} {t.zero}</>
+        ) : sheet === "preferences"
           ? t.settings
           : sheet === "result"
             ? t.result
@@ -340,7 +354,7 @@ function Counter() {
               ))}
             </>
           ) : sheet === "result" && match ? (
-            ([0, 1, "draw"] as const).map((r) => (
+            ([...boardSeatOrder, "draw"] as const).map((r) => (
               <Action
                 key={r}
                 label={resultLabel(match, r)}
@@ -351,7 +365,7 @@ function Counter() {
             <>
               <Action
                 primary
-                label={resultLabel(match, other(zero))}
+                label={resultLabel(match, other(zero), true)}
                 onPress={() => report(other(zero))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
