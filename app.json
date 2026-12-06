@@ -11,7 +11,10 @@
       "bundleIdentifier": "app.espurna.duel",
       "requireFullScreen": true
     },
-    "android": { "package": "app.espurna.duel" },
+    "android": {
+      "package": "app.espurna.duel",
+      "versionCode": 1
+    },
     "plugins": [
       "expo-font",
       ["expo-localization", { "supportedLocales": ["ca", "es", "en"] }]
