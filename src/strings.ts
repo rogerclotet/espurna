@@ -1,5 +1,4 @@
 const en = {
-  setup: "Match setup",
   mode: "Game mode",
   duel: "Duel",
   players: "2 players",
@@ -33,7 +32,7 @@ const en = {
   wins: "wins",
   reset: "Reset life",
   home: "Home",
-  leave: "Return to setup",
+  goHome: "Go home",
   resume: "Keep playing",
   zero: "has zero or less life",
   finished: "Match complete",
@@ -59,7 +58,6 @@ const en = {
 };
 type Strings = typeof en;
 const ca: Strings = {
-  setup: "Configura la partida",
   mode: "Mode de joc",
   duel: "Duel",
   players: "2 jugadors",
@@ -93,7 +91,7 @@ const ca: Strings = {
   wins: "guanya",
   reset: "Restableix vides",
   home: "Inici",
-  leave: "Torna a la configuració",
+  goHome: "Ves a l'inici",
   resume: "Continua jugant",
   zero: "té zero vides o menys",
   finished: "Partida acabada",
@@ -118,7 +116,6 @@ const ca: Strings = {
   retry: "Torna-ho a provar",
 };
 const es: Strings = {
-  setup: "Configurar partida",
   mode: "Modo de juego",
   duel: "Duelo",
   players: "2 jugadores",
@@ -152,7 +149,7 @@ const es: Strings = {
   wins: "gana",
   reset: "Reiniciar vidas",
   home: "Inicio",
-  leave: "Volver a la configuración",
+  goHome: "Ir al inicio",
   resume: "Seguir jugando",
   zero: "tiene cero vidas o menos",
   finished: "Encuentro terminado",

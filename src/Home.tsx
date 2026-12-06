@@ -15,7 +15,7 @@ type Props = {
   startWithDice: () => void;
   openSettings: () => void;
 };
-export function Setup({
+export function Home({
   language,
   settings,
   change,
@@ -101,7 +101,7 @@ export function Setup({
             accessibilityRole="header"
             style={[ui.caption, { color: ink, maxWidth: "55%" }]}
           >
-            {t.setup}
+            {t.home}
           </Text>
           <Text
             style={{

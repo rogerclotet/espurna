@@ -26,7 +26,7 @@ import { DMSans_400Regular as DMSans } from "@expo-google-fonts/dm-sans/400Regul
 import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold";
 import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
-import { Setup } from "./src/Setup";
+import { Home } from "./src/Home";
 import { Board, boardSeatOrder } from "./src/Board";
 import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
@@ -176,7 +176,7 @@ function Counter() {
     setData({ ...data, match: newMatch(settings) });
     setSheet(roll ? { roll } : null);
   }
-  function leave() {
+  function goHome() {
     setData({ ...data, match: null });
     close();
   }
@@ -236,7 +236,7 @@ function Counter() {
               }}
             />
             <Action
-              label={t.leave}
+              label={t.goHome}
               onPress={() => {
                 setData(initial());
                 setReady(true);
@@ -310,7 +310,7 @@ function Counter() {
                   : ""}
               </Text>
               <Action primary label={t.rematch} onPress={() => start(null)} />
-              <Action label={t.leave} onPress={leave} />
+              <Action label={t.goHome} onPress={goHome} />
             </>
           ) : sheet === "preferences" ? (
             <>
@@ -375,9 +375,9 @@ function Counter() {
             <>
               <Action
                 primary
-                label={t.confirm}
+                label={sheet === "leave" ? t.goHome : t.confirm}
                 onPress={() => {
-                  if (sheet === "leave") leave();
+                  if (sheet === "leave") goHome();
                   else if (match) {
                     setBoardRevision((n) => n + 1);
                     setData({ ...data, match: resetLife(match) });
@@ -446,7 +446,7 @@ function Counter() {
               menu={() => setSheet("options")}
             />
           ) : (
-            <Setup
+            <Home
               language={language}
               settings={settings}
               change={(settings) => setData((prev) => ({ ...prev, settings }))}
