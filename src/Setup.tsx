@@ -61,7 +61,7 @@ export function Setup({
               paddingHorizontal: 12,
               borderColor: theme.line,
               borderWidth: 1,
-              borderRadius: 4,
+              borderRadius: 22,
               gap: 7,
             }}
           >
@@ -77,6 +77,7 @@ export function Setup({
             marginTop: 16,
             borderColor: ink,
             borderWidth: 2,
+            borderRadius: 26,
             overflow: "hidden",
             minHeight: 192,
             justifyContent: "center",
@@ -140,7 +141,7 @@ export function Setup({
                   borderWidth: 1.5,
                   borderColor: active ? theme.text : theme.line,
                   backgroundColor: active ? theme.ticket : theme.background,
-                  borderRadius: 3,
+                  borderRadius: 16,
                   padding: 14,
                   minHeight: 84,
                   justifyContent: "space-between",
@@ -205,7 +206,7 @@ export function Setup({
               ui.row,
               {
                 backgroundColor: theme.panel,
-                borderRadius: 4,
+                borderRadius: 15,
                 padding: 3,
                 gap: 1,
               },
@@ -252,7 +253,6 @@ export function Setup({
             ...ui.primary,
             ...ui.between,
             backgroundColor: lime,
-            borderRadius: 4,
             borderWidth: 1.5,
             borderColor: ink,
             paddingHorizontal: 21,
