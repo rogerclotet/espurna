@@ -16,6 +16,11 @@ export function Spark({ size = 30, color = ink }) {
 export function DuelArt() {
   return (
     <Svg width="100%" height="100%" viewBox="0 0 220 166">
+      <G fill="none" stroke="#BC795E" strokeWidth="1">
+        {[42, 53, 65, 78, 92, 107, 123, 140].map((radius) => (
+          <Circle key={radius} cx="118" cy="85" r={radius} />
+        ))}
+      </G>
       <G transform="translate(53 23) rotate(-17 44 60)">
         <Rect
           width="88"
@@ -86,7 +91,7 @@ const paths = {
   minus: "M5 12h14",
   check: "m4 12 5 5L20 6",
   close: "m6 6 12 12M18 6 6 18",
-  globe: "M2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20Z",
+  settings: "M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m6 4v6",
   users: "M3 20v-2a5 5 0 0 1 10 0v2m2-7a5 5 0 0 1 6 5v2",
 };
 export function Icon({
@@ -109,7 +114,6 @@ export function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {name === "globe" && <Circle cx="12" cy="12" r="10" />}
       {name === "users" && (
         <>
           <Circle cx="8" cy="7" r="3.3" />

@@ -19,7 +19,7 @@ Pull requests to `main` run type checks, unit tests, and the Chromium smoke test
 
 ## Android releases
 
-Every push to `main`, including a merge, builds a signed APK. Download `espurna-android` from that run's Artifacts section in GitHub Actions.
+Every push to `main`, including a merge, builds a signed APK. Download `espurna-android.apk` from that run's Artifacts section in GitHub Actions.
 
 To publish an APK under GitHub Releases, tag a commit on `main` that contains the workflow and publish a release for that tag. Use a tag matching the version in `app.json`, such as `v0.1.0`. The workflow builds the tagged commit and attaches `espurna-android.apk` to the release. GitHub's immutable releases setting must stay off for uploads after publication.
 
