@@ -32,7 +32,7 @@ import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
 import { OverlayBackdrop } from "./src/OverlayBackdrop";
 import { Icon } from "./src/art";
-import { Action, Button, ui } from "./src/ui";
+import { Action, Button, font, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
   appearances,
@@ -352,6 +352,12 @@ function Counter() {
                   }
                 />
               ))}
+              <Text style={[ui.caption, { color: theme.muted, marginTop: 16 }]}>
+                {t.privacy}
+              </Text>
+              <Text selectable style={{ fontFamily: font, color: theme.text }}>
+                {t.privacyText}
+              </Text>
             </>
           ) : sheet === "result" && match ? (
             ([...boardSeatOrder, "draw"] as const).map((r) => (

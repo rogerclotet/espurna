@@ -38,6 +38,9 @@ def release_notes():
 
 
 def main():
+    target = os.environ["PLAY_TRACK"]
+    if target not in ("internal", "production"):
+        raise ValueError("Unsupported Play track")
     config = json.loads(Path("app.json").read_text())["expo"]
     package = config["android"]["package"]
     version = os.environ["PLAY_VERSION"]
@@ -50,17 +53,17 @@ def main():
     edits_path = f"{API}/{package}/edits"
     edit_id = request("POST", edits_path)["id"]
     edit = f"{edits_path}/{edit_id}"
-    track = f"{edit}/tracks/production"
+    track = f"{edit}/tracks/{target}"
     committed = False
     try:
         releases = request("GET", track).get("releases", [])
         for release in releases:
             codes = [int(value) for value in release.get("versionCodes", [])]
             if code in codes and release.get("name") == name and release["status"] == "completed":
-                print(f"Google Play already has {name} (version code {code}) on production")
+                print(f"Google Play already has {name} (version code {code}) on {target}")
                 return
             if release["status"] != "completed" or any(value >= code for value in codes):
-                raise ValueError("Resolve the current Play production release or increase the version code")
+                raise ValueError(f"Resolve the current Play {target} release or increase the version code")
 
         bundles = request("GET", f"{edit}/bundles").get("bundles", [])
         existing = next((item for item in bundles if item["versionCode"] == code), None)
@@ -75,7 +78,7 @@ def main():
                 raise ValueError(f"Expected version code {code}, Play received {uploaded['versionCode']}")
 
         request("PUT", track, {
-            "track": "production",
+            "track": target,
             "releases": [{
                 "name": name,
                 "status": "completed",
@@ -85,7 +88,7 @@ def main():
         })
         request("POST", f"{edit}:commit?changesNotSentForReview=false&changesInReviewBehavior=ERROR_IF_IN_REVIEW")
         committed = True
-        print(f"Submitted {name} (version code {code}) to Google Play production")
+        print(f"Submitted {name} (version code {code}) to Google Play {target}")
     finally:
         if not committed:
             try:
