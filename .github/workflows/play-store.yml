@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Build-only version (e.g. 0.1.1). Blank uses app.json.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -15,6 +20,7 @@ jobs:
     timeout-minutes: 45
     environment: play-signing
     outputs:
+      track: ${{ steps.target.outputs.track }}
       version: ${{ steps.release.outputs.version }}
       version-code: ${{ steps.bundle.outputs.version-code }}
     steps:
@@ -22,7 +28,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: target
+        env:
+          TARGET: ${{ vars.PLAY_RELEASE_TRACK }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          case "$TARGET" in
+            ""|internal) track=internal ;;
+            production) track=production ;;
+            *) echo "::error::PLAY_RELEASE_TRACK must be internal or production"; exit 1 ;;
+          esac
+          if [[ "$PRERELEASE" == true ]]; then track=internal; fi
+          echo "track=$track" >> "$GITHUB_OUTPUT"
       - id: release
+        env:
+          BUILD_VERSION: ${{ inputs.version }}
         run: bash scripts/check-store-release.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -70,9 +90,9 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: play-production
+    environment: play-${{ needs.build.outputs.track }}
     concurrency:
-      group: play-production
+      group: play-publisher
       queue: max
     permissions:
       contents: read
@@ -92,8 +112,9 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
-      - name: Send production release to Play review
+      - name: Submit to Google Play
         env:
+          PLAY_TRACK: ${{ needs.build.outputs.track }}
           PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           PLAY_VERSION: ${{ needs.build.outputs.version }}
           PLAY_VERSION_CODE: ${{ needs.build.outputs.version-code }}

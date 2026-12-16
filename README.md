@@ -21,13 +21,13 @@ Pull requests to `main` run type checks, unit tests, and the Chromium smoke test
 
 Every push to `main`, including a merge, builds a signed APK. Download `espurna-android.apk` from that run's Artifacts section in GitHub Actions.
 
-To publish an APK under GitHub Releases, tag a commit on `main` that contains the workflow and publish a release for that tag. Use a tag matching the version in `app.json`, such as `v0.1.0`. The workflow builds the tagged commit and attaches `espurna-android.apk` to the release. GitHub's immutable releases setting must stay off for uploads after publication.
+To publish an APK under GitHub Releases, tag a commit on `main` that contains the workflow and publish a release for that tag. Use an increasing tag such as `v0.1.1`. The workflow builds the tagged commit and attaches `espurna-android.apk` to the release. GitHub's immutable releases setting must stay off for uploads after publication.
 
-For each new version, update `expo.version` and increase `expo.android.versionCode` in `app.json` before tagging. Keep the same signing key so users can install updates over existing copies of the app.
+Release builds derive the APK and Play bundle versions from the tag. For example, `v0.1.1` produces version 0.1.1 with code 2. No version file edits are needed. Ordinary main pushes use the checked-in development defaults. Keep the same signing key so users can install updates over existing copies of the app.
 
 Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the base64-encoded PKCS#12 keystore with alias `espurna` and `ANDROID_KEYSTORE_PASSWORD` to its password. Keep a private backup of both because GitHub Actions secrets cannot be retrieved from the repository settings.
 
-See the [store release plan](docs/store-releases.md) for Google Play and App Store setup.
+Follow the [store release guide](docs/store-releases.md) for the first manual Google Play upload, automated updates and App Store setup. The Play workflow defaults to internal testing. See the [listing copy and graphics](store/play/listing.md) for Play Console.
 
 ## At the table
 
