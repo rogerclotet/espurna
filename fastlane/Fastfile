@@ -137,9 +137,7 @@ platform :ios do
       UI.user_error!("Set export compliance on the build in App Store Connect, or confirm it is exempt and set IOS_USES_NON_EXEMPT_ENCRYPTION=false") unless answer == "false"
       compliance[:export_compliance_uses_encryption] = false
     end
-    notes = Dir.glob(File.join(ROOT, "store/release-notes/*.txt")).to_h do |path|
-      [File.basename(path, ".txt"), File.read(path).strip]
-    end
+    notes = JSON.parse(File.read(File.join(ENV.fetch("RUNNER_TEMP"), "release-notes.json")))
 
     Dir.mktmpdir("espurna-metadata") do |metadata|
       upload_to_app_store(
