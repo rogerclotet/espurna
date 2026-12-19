@@ -1,6 +1,6 @@
 # Espurna
 
-A React Native life counter for two Magic players sharing a phone or tablet. Play a single game or a best-of-three match in Catalan, Spanish, or English.
+A React Native life counter for Magic on phones and tablets. Duel supports single games and best-of-three matches in Catalan, Spanish, or English. Commander is coming soon.
 
 ## Run locally
 
@@ -17,6 +17,8 @@ Run `npx playwright install --only-shell chromium` once, then `npm run test:web`
 
 Pull requests to `main` run type checks, unit tests, and the Chromium smoke test.
 
+The setup screen uses Android system colors on Android 12 and later, with a warm light and dark palette elsewhere. On supported iOS devices, the controls use Liquid Glass. To regenerate the app and store icons from the shared spark in `src/brand.ts`, run `node scripts/icons.mjs` with Playwright Chromium installed.
+
 ## Android releases
 
 Every push to `main`, including a merge, builds a signed APK. Download `espurna-android.apk` from that run's Artifacts section in GitHub Actions.
@@ -31,6 +33,8 @@ Follow the [store release guide](docs/store-releases.md) for the first manual Go
 
 ## At the table
 
-Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center button to record a game result, reset both life totals, change the language, or return home.
+Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center spark to record a game result, reset both life totals, change the language, or return home.
+
+On Android, the board fills the display behind the navigation bar. Swipe back once to bring up the end-match confirmation. Swipe back again to cancel. Life controls ignore the outer edges of the screen and drags.
 
 Reaching zero offers a win for the opponent. Choose another result or keep playing if appropriate. In best-of-three, a draw starts another game and the first player with two wins takes the match. The app saves the active match and your preferences on the device.

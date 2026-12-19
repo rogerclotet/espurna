@@ -32,3 +32,24 @@ test("reopening the app restores the score and life totals of an active match", 
   await expect(changedLife).toBeVisible();
   await expect(page.getByText("37", { exact: true })).toBeVisible();
 });
+
+test("the board ignores edge touches and drags but keeps taps and holds", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start match" }).click();
+  const life = page.getByText("20", { exact: true });
+  await expect(life).toHaveCount(2);
+  for (const y of [200, 600]) {
+    await page.mouse.click(10, y);
+    await page.mouse.click(380, y);
+    await page.mouse.move(42, y);
+    await page.mouse.down();
+    await page.mouse.move(128, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(life).toHaveCount(2);
+  }
+  await page.mouse.click(65, 600);
+  await expect(page.getByText("19", { exact: true })).toBeVisible();
+  await page.mouse.click(65, 200, { delay: 650 });
+  await expect(page.getByText("30", { exact: true })).toBeVisible();
+});

@@ -12,7 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon, ink, lime } from "./art";
+import { Icon, boardBlack } from "./art";
 import { strings, type Language } from "./strings";
 import { useTheme } from "./theme";
 import { Button, bold } from "./ui";
@@ -167,15 +167,15 @@ export function MatchOptions({
                     styles.icon,
                     circle,
                     {
-                      backgroundColor: primary ? lime : theme.panel,
-                      borderColor: primary ? lime : theme.line,
+                      backgroundColor: primary ? theme.primary : theme.panel,
+                      borderColor: primary ? theme.primary : theme.line,
                     },
                   ]}
                 >
                   <Icon
                     name={icon}
                     size={diameter < 290 ? 20 : 26}
-                    color={primary ? ink : theme.text}
+                    color={primary ? theme.onPrimary : theme.text}
                   />
                 </View>
                 <Text
@@ -192,7 +192,7 @@ export function MatchOptions({
             onPress={onClose}
             style={[styles.close, circle]}
           >
-            <Icon name="close" color={lime} size={26} />
+            <Icon name="close" color="#E0DEDB" size={26} />
           </Button>
         </Animated.View>
       </ScrollView>
@@ -219,5 +219,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   label: { fontFamily: bold, fontSize: 12, lineHeight: 14, textAlign: "center" },
-  close: { backgroundColor: ink, alignItems: "center", justifyContent: "center" },
+  close: { backgroundColor: boardBlack, alignItems: "center", justifyContent: "center" },
 });

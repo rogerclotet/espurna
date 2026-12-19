@@ -32,7 +32,7 @@ import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
 import { OverlayBackdrop } from "./src/OverlayBackdrop";
 import { Icon } from "./src/art";
-import { Action, Button, font, ui } from "./src/ui";
+import { Action, Button, Segments, font, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
   appearances,
@@ -130,7 +130,11 @@ function Counter() {
   const close = useCallback(() => {
     setSheet((current) => {
       if (current === "options") return { closingOptionsTo: null };
-      if (current && typeof current === "object" && "closingOptionsTo" in current)
+      if (
+        current &&
+        typeof current === "object" &&
+        "closingOptionsTo" in current
+      )
         return current;
       return playing && current === "preferences" ? "options" : null;
     });
@@ -143,16 +147,17 @@ function Counter() {
     );
   }, []);
   useEffect(() => {
-    if (!inlineDialog || !dialogOpen) return;
+    if (Platform.OS !== "android" || (!playing && !dialogOpen)) return;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (finish === undefined) close();
+        if (!dialogOpen) setSheet("leave");
+        else if (finish === undefined) close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [inlineDialog, dialogOpen, finish, close]);
+  }, [playing, dialogOpen, finish, close]);
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
     if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
@@ -181,39 +186,47 @@ function Counter() {
     close();
   }
   const zero =
-    sheet && typeof sheet === "object" && "zero" in sheet ? sheet.zero : undefined;
+    sheet && typeof sheet === "object" && "zero" in sheet
+      ? sheet.zero
+      : undefined;
   const roll =
     sheet && typeof sheet === "object" && "roll" in sheet ? sheet.roll : null;
-  function playerName(game: Match, seat: Seat, onLight = theme === light) {
+  function playerName(game: Match, seat: Seat) {
     const color = seatColor(game, seat);
     return (
-      <Text style={{ color: onLight ? playerTextOnLight[color] : color }}>
+      <Text
+        style={{ color: theme === light ? playerTextOnLight[color] : color }}
+      >
         {t.colors[color]}
       </Text>
     );
   }
-  function resultLabel(game: Match, result: Result, onLight?: boolean) {
+  function resultLabel(game: Match, result: Result) {
     if (result === "draw") return t.draw;
     return (
       <>
-        {playerName(game, result, onLight)} {t.wins}
+        {playerName(game, result)} {t.wins}
       </>
     );
   }
   const title =
-    finish !== undefined
-      ? t.finished
-      : zero !== undefined && match ? (
-          <>{playerName(match, zero)} {t.zero}</>
-        ) : sheet === "preferences"
-          ? t.settings
-          : sheet === "result"
-            ? t.result
-            : sheet === "reset"
-              ? t.resetAsk
-              : sheet === "leave"
-                ? t.leaveAsk
-                : t.options;
+    finish !== undefined ? (
+      t.finished
+    ) : zero !== undefined && match ? (
+      <>
+        {playerName(match, zero)} {t.zero}
+      </>
+    ) : sheet === "preferences" ? (
+      t.settings
+    ) : sheet === "result" ? (
+      t.result
+    ) : sheet === "reset" ? (
+      t.resetAsk
+    ) : sheet === "leave" ? (
+      t.leaveAsk
+    ) : (
+      t.options
+    );
 
   if (!ready || (!fontsLoaded && !fontError))
     return (
@@ -268,7 +281,7 @@ function Counter() {
           width: "100%",
           maxWidth: 420,
           backgroundColor: theme.background,
-          borderRadius: 24,
+          borderRadius: 28,
           padding: 22,
         }}
       >
@@ -279,20 +292,20 @@ function Counter() {
           <View style={{ ...ui.between, marginBottom: 8 }}>
             <Text
               accessibilityRole="header"
-              style={[
-                ui.title,
-                { color: theme.text, fontSize: 35, lineHeight: 40, flex: 1 },
-              ]}
+              style={[ui.title, { color: theme.text, flex: 1 }]}
             >
               {title}
             </Text>
             {finish === undefined && (
               <Button
                 accessibilityLabel={t.close}
+                glass="regular"
                 onPress={close}
                 style={{
                   width: 44,
                   height: 44,
+                  borderRadius: 22,
+                  backgroundColor: theme.panel,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -317,45 +330,41 @@ function Counter() {
               <Text style={[ui.caption, { color: theme.muted }]}>
                 {t.startingDice}
               </Text>
-              <View style={[ui.row, { alignItems: "stretch" }]}>
-                {diceModes.map((mode) => (
-                  <View key={mode} style={{ flex: 1 }}>
-                    <Action
-                      selected={dice === mode}
-                      label={mode === "d20" ? "D20" : mode}
-                      onPress={() => setData((prev) => ({ ...prev, dice: mode }))}
-                    />
-                  </View>
-                ))}
-              </View>
+              <Segments
+                options={diceModes}
+                selected={dice}
+                label={(mode) => (mode === "d20" ? "D20" : mode)}
+                onChange={(dice) => setData((prev) => ({ ...prev, dice }))}
+              />
               <Text style={[ui.caption, { color: theme.muted, marginTop: 12 }]}>
                 {t.appearance}
               </Text>
-              {appearances.map((appearance) => (
-                <Action
-                  key={appearance}
-                  selected={data.appearance === appearance}
-                  label={t[appearance]}
-                  onPress={() => setData((prev) => ({ ...prev, appearance }))}
-                />
-              ))}
+              <Segments
+                options={appearances}
+                selected={data.appearance}
+                label={(appearance) => t[appearance]}
+                onChange={(appearance) =>
+                  setData((prev) => ({ ...prev, appearance }))
+                }
+              />
               <Text style={[ui.caption, { color: theme.muted, marginTop: 12 }]}>
                 {t.lang}
               </Text>
-              {(["ca", "es", "en"] as const).map((code) => (
-                <Action
-                  key={code}
-                  selected={language === code}
-                  label={languages[code]}
-                  onPress={() =>
-                    setData((prev) => ({ ...prev, language: code }))
-                  }
-                />
-              ))}
+              <Segments
+                options={["ca", "es", "en"] as const}
+                selected={language}
+                label={(code) => languages[code]}
+                onChange={(language) =>
+                  setData((prev) => ({ ...prev, language }))
+                }
+              />
               <Text style={[ui.caption, { color: theme.muted, marginTop: 16 }]}>
                 {t.privacy}
               </Text>
-              <Text selectable style={{ fontFamily: font, color: theme.text }}>
+              <Text
+                selectable
+                style={{ fontFamily: font, lineHeight: 21, color: theme.muted }}
+              >
                 {t.privacyText}
               </Text>
             </>
@@ -371,7 +380,7 @@ function Counter() {
             <>
               <Action
                 primary
-                label={resultLabel(match, other(zero), true)}
+                label={t.colors[seatColor(match, other(zero))] + " " + t.wins}
                 onPress={() => report(other(zero))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
@@ -403,7 +412,8 @@ function Counter() {
       language={language}
       closing={closingOptions}
       onSelect={(option) => {
-        const next = option === "dice" ? { roll: rollForStart({ dice }) } : option;
+        const next =
+          option === "dice" ? { roll: rollForStart({ dice }) } : option;
         setSheet((current) =>
           current === "options" ? { closingOptionsTo: next } : current,
         );
@@ -414,16 +424,22 @@ function Counter() {
   ) : (
     sheetDialog
   );
-  const overlay = roll && match ? (
-    <DiceOverlay match={match} roll={roll} language={language} close={close} />
-  ) : (
-    <OverlayBackdrop
-      blurTarget={screenBlurTarget}
-      onDismiss={finish === undefined ? close : undefined}
-    >
-      {dialog}
-    </OverlayBackdrop>
-  );
+  const overlay =
+    roll && match ? (
+      <DiceOverlay
+        match={match}
+        roll={roll}
+        language={language}
+        close={close}
+      />
+    ) : (
+      <OverlayBackdrop
+        blurTarget={screenBlurTarget}
+        onDismiss={finish === undefined ? close : undefined}
+      >
+        {dialog}
+      </OverlayBackdrop>
+    );
   return (
     <Theme.Provider value={theme}>
       <GameScreen playing={playing}>
