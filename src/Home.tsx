@@ -1,7 +1,16 @@
 import { ScrollView, Text, TextInput, View } from "react-native";
 import { useState } from "react";
-import { DuelArt, Icon, ink, lime } from "./art";
-import { Button, Step, Wordmark, bold, display, font, ui } from "./ui";
+import { Icon } from "./art";
+import {
+  Button,
+  Segments,
+  Step,
+  Wordmark,
+  bold,
+  display,
+  font,
+  ui,
+} from "./ui";
 import { strings, type Language } from "./strings";
 import type { Settings } from "./match";
 
@@ -38,246 +47,171 @@ export function Home({
       contentContainerStyle={{
         flexGrow: 1,
         alignItems: "center",
-        paddingHorizontal: 22,
-        paddingVertical: 24,
+        paddingHorizontal: 20,
+        paddingVertical: 20,
       }}
     >
-      <View style={{ width: "100%", maxWidth: 540, marginVertical: "auto" }}>
-        <View
-          style={[
-            ui.between,
-            {
-              borderBottomWidth: 2,
-              borderColor: theme.text,
-              paddingBottom: 12,
-            },
-          ]}
-        >
-          <Wordmark />
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 480,
+          flexGrow: 1,
+          maxHeight: 780,
+          marginVertical: "auto",
+        }}
+      >
+        <View style={[ui.between, { flexWrap: "wrap", gap: 6 }]}>
+          <Wordmark label={t.home} />
           <Button
             accessibilityLabel={t.settings}
             onPress={openSettings}
+            glass="regular"
             style={{
-              ...ui.row,
+              ...ui.action,
               minHeight: 44,
-              paddingHorizontal: 12,
-              borderColor: theme.line,
-              borderWidth: 1,
-              borderRadius: 22,
+              paddingHorizontal: 10,
+              backgroundColor: theme.panel,
               gap: 7,
             }}
           >
-            <Icon name="settings" color={theme.text} size={16} />
-            <Text style={{ fontFamily: bold, color: theme.text, fontSize: 13 }}>
+            <Icon name="settings" color={theme.text} size={18} />
+            <Text style={{ fontFamily: bold, color: theme.text, fontSize: 14 }}>
               {t.settings}
             </Text>
           </Button>
         </View>
+
         <View
           style={{
-            backgroundColor: "#EDAF90",
-            marginTop: 16,
-            borderColor: ink,
-            borderWidth: 2,
-            borderRadius: 26,
-            overflow: "hidden",
-            minHeight: 192,
+            flexGrow: 1,
             justifyContent: "center",
-            padding: 20,
+            paddingVertical: 24,
+            gap: 22,
           }}
         >
-          <View
-            style={{
-              position: "absolute",
-              right: -10,
-              top: 0,
-              bottom: 0,
-              width: "57%",
-            }}
-          >
-            <DuelArt />
-          </View>
-          <Text
-            accessibilityRole="header"
-            style={[ui.caption, { color: ink, maxWidth: "55%" }]}
-          >
-            {t.home}
-          </Text>
-          <Text
-            style={{
-              fontFamily: display,
-              fontSize: 72,
-              lineHeight: 80,
-              textTransform: "uppercase",
-              letterSpacing: -2,
-              color: ink,
-            }}
-          >
-            {t.duel}
-          </Text>
-          <View style={[ui.row, { gap: 7 }]}>
-            <Icon name="users" size={16} color={ink} />
-            <Text style={{ fontFamily: font, fontSize: 14, color: ink }}>
-              {t.players}
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={[
-            ui.caption,
-            { color: theme.text, marginTop: 27, marginBottom: 12 },
-          ]}
-        >
-          {t.length}
-        </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {([1, 3] as const).map((n) => {
-            const active = settings.bestOf === n;
-            return (
-              <Button
-                key={n}
-                accessibilityState={{ selected: active }}
-                onPress={() => change({ ...settings, bestOf: n })}
-                style={{
-                  flex: 1,
-                  borderWidth: 1.5,
-                  borderColor: active ? theme.text : theme.line,
-                  backgroundColor: active ? theme.ticket : theme.background,
-                  borderRadius: 16,
-                  padding: 14,
-                  minHeight: 84,
-                  justifyContent: "space-between",
-                }}
-              >
-                <View style={ui.between}>
-                  <Text
-                    style={{
-                      fontFamily: display,
-                      color: active ? ink : theme.text,
-                      fontSize: 32,
-                    }}
-                  >
-                    BO{n}
-                  </Text>
+          <View style={{ gap: 12 }}>
+            <Text style={[ui.caption, { color: theme.muted }]}>{t.mode}</Text>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t.mode}
+              style={{ flexDirection: "row", gap: 10 }}
+            >
+              {(["duel", "commander"] as const).map((mode) => {
+                const active = mode === "duel";
+                const color = active ? theme.onSelected : theme.muted;
+                return (
                   <View
+                    key={mode}
+                    accessible
+                    accessibilityLabel={
+                      active
+                        ? t.duel + ", " + t.players
+                        : "Commander, " + t.comingSoon
+                    }
+                    accessibilityRole="radio"
+                    aria-checked={active}
+                    aria-disabled={!active}
                     style={{
-                      width: 18,
-                      height: 18,
-                      borderWidth: 1,
-                      borderColor: active ? theme.text : theme.line,
-                      backgroundColor: active ? theme.text : "transparent",
-                      borderRadius: 9,
+                      flex: 1,
                       alignItems: "center",
                       justifyContent: "center",
+                      paddingVertical: 14,
+                      paddingHorizontal: 4,
+                      borderRadius: 22,
+                      backgroundColor: active ? theme.selected : theme.panel,
                     }}
                   >
-                    {active && (
-                      <Icon name="check" size={13} color={theme.background} />
-                    )}
+                    <Icon
+                      name={active ? "users" : "crown"}
+                      size={24}
+                      color={color}
+                    />
+                    <Text style={[ui.label, { color, marginTop: 6 }]}>
+                      {active ? t.duel : "Commander"}
+                    </Text>
+                    <Text style={{ fontFamily: font, fontSize: 14, color }}>
+                      {active ? t.players : t.comingSoon}
+                    </Text>
                   </View>
-                </View>
-                <Text
-                  style={{
-                    fontFamily: font,
-                    color: active ? ink : theme.muted,
-                    fontSize: 14,
-                  }}
-                >
-                  {n === 1 ? t.bo1 : t.bo3}
-                </Text>
-              </Button>
-            );
-          })}
-        </View>
-        <View
-          style={[
-            ui.between,
-            {
-              marginTop: 24,
-              paddingVertical: 16,
-              borderTopWidth: 1,
-              borderBottomWidth: 1,
-              borderColor: theme.line,
-              flexWrap: "wrap",
-            },
-          ]}
-        >
-          <Text style={[ui.label, { color: theme.text }]}>{t.life}</Text>
-          <View
-            style={[
-              ui.row,
-              {
-                backgroundColor: theme.panel,
-                borderRadius: 15,
-                padding: 3,
-                gap: 1,
-              },
-            ]}
-          >
-            <Step
-              name="minus"
-              label={t.dec}
-              onPress={() => edit(String(Math.max(1, settings.life - 1)))}
-            />
-            <TextInput
-              accessibilityLabel={t.life}
-              keyboardType="number-pad"
-              maxLength={3}
-              selectTextOnFocus
-              value={draft}
-              onChangeText={edit}
-              style={{
-                fontFamily: display,
-                fontSize: 28,
-                color: theme.text,
-                textAlign: "center",
-                width: 49,
-                padding: 0,
-              }}
-            />
-            <Step
-              name="plus"
-              label={t.inc}
-              onPress={() => edit(String(Math.min(999, settings.life + 1)))}
+                );
+              })}
+            </View>
+          </View>
+          <View style={{ gap: 12 }}>
+            <Text style={[ui.caption, { color: theme.muted }]}>{t.length}</Text>
+            <Segments
+              options={[1, 3] as const}
+              selected={settings.bestOf}
+              label={(n) => (n === 1 ? t.bo1 : t.bo3)}
+              onChange={(bestOf) => change({ ...settings, bestOf })}
             />
           </View>
+          <View style={{ gap: 8 }}>
+            <Text style={[ui.caption, { color: theme.muted }]}>{t.life}</Text>
+            <View style={[ui.between, { paddingHorizontal: 8, gap: 4 }]}>
+              <Step
+                name="minus"
+                label={t.dec}
+                onPress={() => edit(String(Math.max(1, settings.life - 1)))}
+              />
+              <TextInput
+                accessibilityLabel={t.life}
+                keyboardType="number-pad"
+                maxLength={3}
+                selectTextOnFocus
+                value={draft}
+                onChangeText={edit}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontFamily: display,
+                  fontSize: draft.length > 2 ? 64 : 84,
+                  height: 104,
+                  color: theme.text,
+                  textAlign: "center",
+                  fontVariant: ["tabular-nums"],
+                  padding: 0,
+                }}
+              />
+              <Step
+                name="plus"
+                label={t.inc}
+                onPress={() => edit(String(Math.min(999, settings.life + 1)))}
+              />
+            </View>
+            {!valid && (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: theme.error, fontFamily: font }}
+              >
+                {t.invalid}
+              </Text>
+            )}
+          </View>
         </View>
-        {!valid && (
-          <Text style={{ color: theme.error, fontFamily: font }}>
-            {t.invalid}
-          </Text>
-        )}
-        <View style={{ height: 22 }} />
+
         <Button
           onPress={start}
           disabled={!valid}
-          style={{
-            ...ui.primary,
-            ...ui.between,
-            backgroundColor: lime,
-            borderWidth: 1.5,
-            borderColor: ink,
-            paddingHorizontal: 21,
-          }}
+          glass="tinted"
+          style={[ui.action, { backgroundColor: theme.primary, minHeight: 56 }]}
         >
-          <Text style={[ui.label, { color: ink }]}>{t.start}</Text>
-          <Icon name="arrow" color={ink} />
+          <Text style={[ui.label, { color: theme.onPrimary }]}>{t.start}</Text>
+          <Icon name="arrow" color={theme.onPrimary} />
         </Button>
         <Button
           onPress={startWithDice}
           disabled={!valid}
-          style={{
-            ...ui.outline,
-            ...ui.between,
-            marginTop: 8,
-            paddingHorizontal: 21,
-            borderColor: theme.line,
-          }}
+          glass="regular"
+          style={[
+            ui.action,
+            { marginTop: 12, backgroundColor: theme.panel, minHeight: 56 },
+          ]}
         >
-          <Text style={[ui.label, { color: theme.text, flex: 1 }]}>
+          <Icon name="dice" color={theme.primary} />
+          <Text style={[ui.label, { color: theme.primary, flexShrink: 1 }]}>
             {t.startWithDice}
           </Text>
-          <Icon name="dice" color={theme.text} />
         </Button>
       </View>
     </ScrollView>

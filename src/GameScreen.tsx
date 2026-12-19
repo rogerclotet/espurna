@@ -11,6 +11,8 @@ export function GameScreen({
   children,
 }: PropsWithChildren<{ playing: boolean }>) {
   const theme = useTheme();
+  // Draw behind Android navigation without hiding it. Immersive mode
+  // otherwise uses the first Back swipe to reveal the system bars.
   const content = (
     <SafeAreaView
       edges={playing ? [] : undefined}
@@ -30,9 +32,8 @@ export function GameScreen({
         activityState={2}
         style={StyleSheet.absoluteFill}
         headerConfig={{ hidden: true }}
-        statusBarStyle={theme === dark ? "light" : "dark"}
+        statusBarStyle={playing || theme === dark ? "light" : "dark"}
         statusBarHidden={playing}
-        navigationBarHidden={playing}
         homeIndicatorHidden={playing}
       >
         {content}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { Icon, boardBlack, ink, lime } from "./art";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon, Spark, boardBlack, ink } from "./art";
 import { Button, display, ui } from "./ui";
 import { seatColor, score, type Match, type Seat } from "./match";
 import { strings, type Language } from "./strings";
@@ -49,7 +50,7 @@ export function Board({ match, language, adjust, menu }: Props) {
             justifyContent: "center",
           }}
         >
-          <Icon name="settings" size={26} color={lime} />
+          <Spark size={34} color="#E0DEDB" />
         </Button>
       </View>
     </View>
@@ -64,13 +65,16 @@ function PlayerZone({
   numberSize,
 }: Omit<Props, "menu"> & { seat: Seat; numberSize: number }) {
   const t = strings[language];
+  const insets = useSafeAreaInsets();
   const color = seatColor(match, seat);
   const wins = score(match, seat);
   const [change, setChange] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const touch = useRef({ x: 0, y: 0, moved: false });
   function changeLife(delta: number) {
+    if (touch.current.moved) return;
     adjust(seat, delta);
     clearTimeout(timer.current);
     setChange((previous) => (previous ?? 0) + delta);
@@ -87,7 +91,17 @@ function PlayerZone({
         },
       ]}
     >
-      <View style={{ ...StyleSheet.absoluteFill, flexDirection: "row" }}>
+      {/* Keep both system gesture edges outside the tap and hold targets. */}
+      <View
+        style={{
+          ...StyleSheet.absoluteFill,
+          // The top player's zone is rotated, so both outer edges are local bottoms.
+          bottom: seat === 1 ? insets.top : insets.bottom,
+          left: 28,
+          right: 28,
+          flexDirection: "row",
+        }}
+      >
         {([-1, 1] as const).map((step) => (
           <Button
             key={step}
@@ -96,6 +110,23 @@ function PlayerZone({
               t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)
             }
             accessibilityHint={step > 0 ? t.holdAdd : t.holdRemove}
+            onPressIn={({ nativeEvent }) => {
+              touch.current = {
+                x: nativeEvent.pageX,
+                y: nativeEvent.pageY,
+                moved: false,
+              };
+            }}
+            onPressMove={({ nativeEvent }) => {
+              const start = touch.current;
+              if (
+                Math.hypot(
+                  nativeEvent.pageX - start.x,
+                  nativeEvent.pageY - start.y,
+                ) > 12
+              )
+                start.moved = true;
+            }}
             onPress={() => changeLife(step)}
             onLongPress={() => changeLife(10 * step)}
           />

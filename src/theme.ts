@@ -1,26 +1,38 @@
 import { createContext, useContext } from "react";
-import { ink, paper } from "./art";
+import { Platform, PlatformColor } from "react-native";
 import type { seatColor } from "./match";
 
+// Android 12 exposes wallpaper-derived tonal palettes. Pick explicit tones
+// so Espurna's appearance override works independently of the system mode.
+function material(tone: string, fallback: string) {
+  return Platform.OS === "android" && Platform.Version >= 31
+    ? PlatformColor(`@android:color/system_${tone}`, { fallback })
+    : fallback;
+}
+
 export const light = {
-  ticket: "#DED1F0",
-  background: paper,
-  text: ink,
-  muted: "#4B5348",
-  line: "#B9BDB1",
-  selected: "#EDF3DF",
-  panel: "#EAECE1",
-  error: "#833426",
+  background: material("neutral1_10", "#FFFAF6"),
+  text: material("neutral1_900", "#251B26"),
+  muted: material("neutral2_700", "#675B61"),
+  line: material("neutral2_200", "#DCCFCB"),
+  panel: material("neutral2_50", "#F5ECE7"),
+  selected: material("accent1_100", "#FFDACA"),
+  onSelected: material("accent1_900", "#562110"),
+  primary: material("accent1_600", "#AE3717"),
+  onPrimary: material("accent1_0", "#FFFFFF"),
+  error: "#B3261E",
 };
 export const dark: typeof light = {
-  ticket: "#B7A7CD",
-  background: "#18201C",
-  text: "#F4F2E5",
-  muted: "#BCC9BB",
-  line: "#66776B",
-  selected: "#334738",
-  panel: "#26352C",
-  error: "#FFAA91",
+  background: material("neutral1_900", "#1D171D"),
+  text: material("neutral1_100", "#FFF4EE"),
+  muted: material("neutral2_200", "#D8C5C0"),
+  line: material("neutral2_600", "#695956"),
+  panel: material("neutral2_800", "#342B30"),
+  selected: material("accent1_700", "#72361F"),
+  onSelected: material("accent1_100", "#FFDFD1"),
+  primary: material("accent1_200", "#FFA689"),
+  onPrimary: material("accent1_800", "#521A07"),
+  error: "#FFB4AB",
 };
 
 export const playerTextOnLight = {

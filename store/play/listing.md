@@ -10,11 +10,11 @@ Comptador de vides per a MTG i altres jocs de cartes, amb daus i marcador.
 
 Espurna és un comptador de vides pensat per a jugadors de Magic: The Gathering (MTG) i altres jocs de cartes. Controleu les vides, tireu els daus i registreu els resultats de les partides des d’un sol dispositiu.
 
-Poseu el mòbil o la tauleta entre tots dos. Cada jugador veu les seves vides del dret i pot tocar + o − sense girar la pantalla.
+Poseu el mòbil o la tauleta al centre de la taula. Cada jugador veu les seves vides del dret i pot tocar + o − sense girar la pantalla.
 
 Trieu les vides inicials i jugueu una partida o un duel al millor de tres. Per decidir qui comença, tireu un dau de vint cares o bé un o dos daus de sis cares. Si empateu, Espurna torna a tirar els daus.
 
-Toqueu el botó central per anotar una victòria o un empat, restablir les vides o tornar a tirar els daus. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
+Toqueu l’espurna central per anotar una victòria o un empat, restablir les vides o tornar a tirar els daus. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
 
 Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió en català, castellà o anglès, amb el tema clar o fosc. Sense comptes ni anuncis.
 
@@ -28,11 +28,11 @@ Life counter for MTG and other card games, with dice and match tracking.
 
 Espurna is a life counter for players of Magic: The Gathering (MTG) and other card games. Track life totals, roll dice and record game results on one device.
 
-Put your phone or tablet between you and your opponent. Each player sees their own life total right side up and can tap + or − without turning the screen.
+Put your phone or tablet in the middle of the table. Each player sees their own life total right side up and can tap + or − without turning the screen.
 
 Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
 
-Tap the center button to record a win or a draw, reset both life totals or roll again. When a player reaches zero, you can confirm the result or keep playing.
+Tap the spark in the center to record a win or a draw, reset life totals or roll again. When a player reaches zero, you can confirm the result or keep playing.
 
 Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with light and dark themes. No account or ads.
 
@@ -46,11 +46,11 @@ Contador de vidas para MTG y otros juegos de cartas, con dados y marcador.
 
 Espurna es un contador de vidas pensado para jugadores de Magic: The Gathering (MTG) y otros juegos de cartas. Llevad la cuenta de las vidas, tirad los dados y registrad los resultados de las partidas desde un solo dispositivo.
 
-Colocad el móvil o la tableta entre los dos. Cada jugador ve sus vidas desde su lado y puede tocar + o − sin girar la pantalla.
+Colocad el móvil o la tableta en el centro de la mesa. Cada jugador ve sus vidas desde su lado y puede tocar + o − sin girar la pantalla.
 
 Elegid las vidas iniciales y jugad una partida o un duelo al mejor de tres. Para decidir quién empieza, tirad un dado de veinte caras o uno o dos dados de seis caras. Si empatáis, Espurna vuelve a tirar los dados.
 
-Tocad el botón central para registrar una victoria o un empate, restablecer las vidas o volver a tirar los dados. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
+Tocad la chispa central para registrar una victoria o un empate, restablecer las vidas o volver a tirar los dados. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
 
 Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión en español, catalán o inglés, con el tema claro u oscuro. Sin cuentas ni anuncios.
 
