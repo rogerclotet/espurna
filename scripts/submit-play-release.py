@@ -26,15 +26,9 @@ def request(method, path, body=None, content_type="application/json"):
 
 
 def release_notes():
-    notes = []
-    for path in sorted(Path("store/release-notes").glob("*.txt")):
-        value = path.read_text(encoding="utf-8").strip()
-        if not value or len(value.encode("utf-16-le")) // 2 > 500:
-            raise ValueError(f"{path} must contain 1–500 characters for Google Play")
-        notes.append({"language": path.stem, "text": value})
-    if not notes:
-        raise ValueError("Add release notes under store/release-notes")
-    return notes
+    path = Path(os.environ["RUNNER_TEMP"]) / "release-notes.json"
+    notes = json.loads(path.read_text(encoding="utf-8"))
+    return [{"language": locale, "text": text} for locale, text in notes.items()]
 
 
 def main():

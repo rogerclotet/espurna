@@ -1,26 +1,14 @@
 # Espurna · Google Play listing
 
-Use English (United States) as the default. Each section gives the title, short description and full description in order. The translations are optional.
-
-## English (United States)
-
-Espurna: Life Counter
-
-Track life for two players, roll dice and keep score in best-of-three matches.
-
-Put your phone or tablet between you and your opponent. Each player sees their own life total right side up and can tap + or − without turning the screen.
-
-Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
-
-Tap the center button to record a win or a draw, reset both life totals or roll again. When a player reaches zero, you can confirm the result or keep playing.
-
-Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with light and dark themes. No account or ads.
+Catalan is the default listing language. Each section gives the title, short description and full description in order.
 
 ## Català
 
 Espurna: Comptador de vides
 
-Compteu les vides, tireu els daus i seguiu el marcador al millor de tres.
+Comptador de vides per a MTG i altres jocs de cartes, amb daus i marcador.
+
+Espurna és un comptador de vides pensat per a jugadors de Magic: The Gathering (MTG) i altres jocs de cartes. Controleu les vides, tireu els daus i registreu els resultats de les partides des d’un sol dispositiu.
 
 Poseu el mòbil o la tauleta entre tots dos. Cada jugador veu les seves vides del dret i pot tocar + o − sense girar la pantalla.
 
@@ -30,11 +18,33 @@ Toqueu el botó central per anotar una victòria o un empat, restablir les vides
 
 Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió en català, castellà o anglès, amb el tema clar o fosc. Sense comptes ni anuncis.
 
+Espurna és una aplicació independent i no oficial. No està afiliada, patrocinada ni avalada per Wizards of the Coast. Magic: The Gathering és una marca de Wizards of the Coast LLC.
+
+## English (United States)
+
+Espurna: Life Counter
+
+Life counter for MTG and other card games, with dice and match tracking.
+
+Espurna is a life counter for players of Magic: The Gathering (MTG) and other card games. Track life totals, roll dice and record game results on one device.
+
+Put your phone or tablet between you and your opponent. Each player sees their own life total right side up and can tap + or − without turning the screen.
+
+Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
+
+Tap the center button to record a win or a draw, reset both life totals or roll again. When a player reaches zero, you can confirm the result or keep playing.
+
+Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with light and dark themes. No account or ads.
+
+Espurna is an independent, unofficial app. It is not affiliated with, sponsored by or endorsed by Wizards of the Coast. Magic: The Gathering is a trademark of Wizards of the Coast LLC.
+
 ## Español (España)
 
 Espurna: Contador de vidas
 
-Llevad la cuenta de las vidas, tirad los dados y jugad al mejor de tres.
+Contador de vidas para MTG y otros juegos de cartas, con dados y marcador.
+
+Espurna es un contador de vidas pensado para jugadores de Magic: The Gathering (MTG) y otros juegos de cartas. Llevad la cuenta de las vidas, tirad los dados y registrad los resultados de las partidas desde un solo dispositivo.
 
 Colocad el móvil o la tableta entre los dos. Cada jugador ve sus vidas desde su lado y puede tocar + o − sin girar la pantalla.
 
@@ -44,11 +54,22 @@ Tocad el botón central para registrar una victoria o un empate, restablecer las
 
 Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión en español, catalán o inglés, con el tema claro u oscuro. Sin cuentas ni anuncios.
 
+Espurna es una aplicación independiente y no oficial. No está afiliada a Wizards of the Coast ni cuenta con su patrocinio o aval. Magic: The Gathering es una marca de Wizards of the Coast LLC.
+
 ## Console checklist
 
 - Suggested classification is App → Tools. Espurna keeps score during physical games. Confirm category, pricing, countries, intended audience and age groups yourself.
-- Upload [icon.png](icon.png) and [feature.png](feature.png). Upload the four images in numbered order for [phones](phone), [7-inch tablets](tablet-7) and [10-inch tablets](tablet-10). These are English captures of the shared Expo web UI. Compare each with Android before publishing and replace any mismatches. [Graphic requirements](https://support.google.com/googleplay/android-developer/answer/9866151)
-- Use the [English release notes](../release-notes/en-US.txt) for the initial rollout. Keep release notes separate from the store description.
+Use the shared [icon](icon.png) and select the artwork for each Play listing language. Upload each set of four screenshots in numbered order.
+
+| Language | Feature graphic | Phone | 7-inch tablet | 10-inch tablet |
+| --- | --- | --- | --- | --- |
+| Català | [Graphic](ca/feature.png) | [Phone](ca/phone) | [7-inch](ca/tablet-7) | [10-inch](ca/tablet-10) |
+| English | [Graphic](en-US/feature.png) | [Phone](en-US/phone) | [7-inch](en-US/tablet-7) | [10-inch](en-US/tablet-10) |
+| Español | [Graphic](es-ES/feature.png) | [Phone](es-ES/phone) | [7-inch](es-ES/tablet-7) | [10-inch](es-ES/tablet-10) |
+
+The screenshots use the shared Expo web UI. Compare them with Android before publishing. To regenerate all three sets after installing dependencies and Playwright Chromium, run `npx expo export --platform web && node scripts/play-assets.mjs`. [Graphic requirements](https://support.google.com/googleplay/android-developer/answer/9866151)
+
+- Put [release notes](../../docs/store-releases.md#release-notes) in the GitHub Release description. Keep them separate from the store listing.
 - Proposed support and privacy email is roger@clotet.dev from the public GitHub profile. Confirm it and the support email retention practice in the [privacy policy](../../docs/privacy.html) before publishing. Replace the address in the policy and app strings if needed.
 - Enter [the published privacy policy](https://rogerclotet.github.io/espurna/privacy.html) under App content. GitHub Pages uses the [privacy workflow](../../.github/workflows/privacy-pages.yml) to deploy only `docs/privacy.html` when it changes on `main`. Keep the Pages source set to GitHub Actions. Verify the URL signed out after updates.
 - Based on the current source, all features are accessible without credentials, there are no ads, accounts, purchases or user posts, and match data stays in local storage. Verify the final build and SDK behavior before declaring no data collected or shared. Complete the rating questionnaire, target audience, declarations and any regional requirements using your actual circumstances. [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)

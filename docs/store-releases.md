@@ -47,7 +47,7 @@ printf 'PLAY_WORKLOAD_IDENTITY_PROVIDER=%s/providers/espurna-play\n' "$play_pool
 
 1. In Play Console → Users and permissions, invite the printed service account. Grant access only to Espurna with **View app information (read-only)** and **Release apps to testing tracks**. Keep production access off.
 2. In [GitHub environments](https://github.com/rogerclotet/espurna/settings/environments), create **play-internal**. Restrict deployments to selected tags `v*`. Add the two printed values as environment variables. No Google JSON key is needed. Leave repository variable `PLAY_RELEASE_TRACK` unset for internal testing.
-3. After uploading 0.1.0 manually, update the release notes as described below. Publish **v0.1.1** on GitHub from main. A tag push or a draft alone does nothing. Confirm the submit job succeeded and code 2 appears in Internal testing. Verify the Play update preserves your match. If Play still considers the app a draft and only accepts draft releases, use the workflow artifact in the console and finish the required setup there. Do not enable production to resolve a draft error.
+3. After uploading 0.1.0 manually, prepare a GitHub Release description as described below. Publish **v0.1.1** on GitHub from main. A tag push or a draft alone does nothing. Confirm the submit job succeeded and code 2 appears in Internal testing. Verify the Play update preserves your match. If Play still considers the app a draft and only accepts draft releases, use the workflow artifact in the console and finish the required setup there. Do not enable production to resolve a draft error.
 4. Avoid simultaneous Console edits. Publishing can submit other queued changes. Check Publishing overview before releases. The workflow stops on an active review or unfinished target rollout. [API setup](https://developers.google.com/android-publisher/getting_started) · [Permissions](https://support.google.com/googleplay/android-developer/answer/9844686) · [Concurrency](https://developers.google.com/android-publisher/concurrency-considerations)
 
 ### 3. Submit the first public release in Play Console
@@ -123,9 +123,30 @@ Once the workflow is on `main`, run **Actions → App Store release → Run work
 
 Publish increasing tags in the form `vMAJOR.MINOR.PATCH`. CI sets the Expo version from the tag in its checkout only. The Android APK and AAB use `major × 1,000,000 + minor × 1,000 + patch − 999` so 0.1.0 stays at code 1. For example, v0.1.1 → 2, v0.1.2 → 3 and v0.2.0 → 1001. Minor and patch range from 0 to 999. Avoid leading zeros and suffixes. Use GitHub’s prerelease checkbox for internal builds. Retries reuse the same code. iOS still uses its configured build number.
 
-1. Replace the text in [store/release-notes](../store/release-notes) with this release's plain-text notes. Put each locale in a separate file named for its store locale, such as `en-US.txt`. Play allows up to 500 characters per language. The first App Store version has no What's New field.
+1. Prepare the [release notes](#release-notes) for the GitHub Release description. The initial App Store version has no What’s New field.
 2. Merge to `main`, create a higher tag such as `v0.1.1`, and publish a GitHub Release for it. A draft can be prepared in advance. Publishing triggers the configured Play track and the independent iOS submission. If iOS setup is still in progress when you publish the first Android release, rerun the App Store workflow's failed job after adding the credentials and finishing the listing. The GitHub APK release attaches its download independently.
 3. Check both jobs and the consoles for the version and review state. If the API only allows drafts, finish setup and roll out the intended track in Play Console using the signed AAB. Keep testing internal until you choose to launch. [Publish a draft app](https://support.google.com/googleplay/android-developer/answer/9859751)
 4. If submission fails after a build was accepted, rerun with the original version and build number once the console issue is resolved. On Play, rerun the failed submission job so it reuses the already-built AAB artifact. If Apple has a partial draft review submission from a failed run, inspect its items and clear the incomplete draft in App Store Connect before retrying. If the binary changes, reserve a new build identifier and use a new version/tag for a new GitHub Release.
 
 Store review, updated agreements, signing renewals and changes to privacy or compliance still need account-owner attention as they arise.
+
+## Release notes
+
+Both store workflows read the GitHub Release description by tag. Write a short English description or use GitHub’s generated notes. The workflows treat unlabelled text as `en-US`, turn Markdown bullets into plain text and remove standard GitHub PR credits, the contributors section and the full changelog link. Review generated content for technical changes that users don’t need to see.
+
+For localized notes, paste one or more of these sections into the description. Replace the sample text with changes from your release.
+
+```markdown
+## ca
+Ara pots tirar els daus per decidir qui comença.
+
+## en-US
+Roll dice to decide who goes first.
+
+## es-ES
+Ahora puedes tirar los dados para decidir quién empieza.
+```
+
+With locale headings, only the named sections go to the stores. A section ends at the next level-two heading, so you can append GitHub’s generated changelog below them. Include only languages configured in the stores. Translations are supplied by the release author. The checked-in first-release text is for manual setup only.
+
+Keep each section within 500 UTF-16 code units. Empty, duplicate or oversized notes stop submission. Edit the published GitHub Release description and rerun the failed job to read the corrected text. Editing the description alone does not trigger a new submission.
