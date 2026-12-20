@@ -215,6 +215,11 @@ export function DiceOverlay({
         color: seatColor(match, seat),
         faces: roll.players[seat],
       }));
+  const starter = animation.phase === "settled"
+    ? seats.reduce((best, current) =>
+        diceTotal(current.faces) > diceTotal(best.faces) ? current : best,
+      )
+    : null;
   const summary =
     animation.phase === "settled"
       ? seats
@@ -225,15 +230,28 @@ export function DiceOverlay({
           .join(" ")
       : `${t.rollingDice}.`;
 
+  const announcement = starter
+    ? ` ${t.startingPlayer}: ${t.colors[starter.color]}.`
+    : "";
+
   function zone({ seat, color, faces }: (typeof seats)[number]) {
     return (
       <View
         pointerEvents="none"
         key={seat}
-        style={[styles.zone, !four && seat === 1 && styles.opposite]}
+        style={[
+          styles.zone,
+          starter?.seat === seat && styles.highlight,
+          !four && seat === 1 && styles.opposite,
+        ]}
       >
         {animation.phase !== "waiting" && (
           <View style={styles.result}>
+            {starter?.seat === seat && (
+              <Text style={styles.badge} maxFontSizeMultiplier={1.3}>
+                {t.startingPlayer}
+              </Text>
+            )}
             <View style={styles.dice}>
               {(animation.phase === "rolling"
                 ? animation.players[seat]
@@ -282,7 +300,7 @@ export function DiceOverlay({
     <Pressable
       style={styles.overlay}
       accessibilityRole="button"
-      accessibilityLabel={`${summary} ${t.tapToContinue}`}
+      accessibilityLabel={`${summary}${announcement} ${t.tapToContinue}`}
       onPress={close}
     >
       {four ? (
@@ -302,8 +320,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
   },
+  highlight: { backgroundColor: "#FFD56820" },
+  badge: {
+    position: "absolute",
+    bottom: "100%",
+    marginBottom: 6,
+    backgroundColor: "#FFD568",
+    color: ink,
+    fontFamily: display,
+    fontSize: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
   opposite: { transform: [{ rotate: "180deg" }] },
-  result: { alignItems: "center", gap: 4 },
+  result: { width: "100%", alignItems: "center", gap: 4 },
   dice: { flexDirection: "row", alignItems: "center", gap: 8 },
   die: { alignItems: "center" },
   face: {
