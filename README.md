@@ -21,11 +21,11 @@ The setup screen uses Android system colors on Android 12 and later, with a warm
 
 ## Android releases
 
-Every push to `main`, including a merge, builds a signed APK. Download `espurna-android.apk` from that run's Artifacts section in GitHub Actions.
+To build a signed APK on demand, open **Actions → Android APK → Run workflow** in GitHub and select `main`. Download `espurna-android.apk` from that run's Artifacts section in GitHub Actions.
 
 To publish an APK under GitHub Releases, tag a commit on `main` that contains the workflow and publish a release for that tag. Use an increasing tag such as `v0.1.1`. The workflow builds the tagged commit and attaches `espurna-android.apk` to the release. GitHub's immutable releases setting must stay off for uploads after publication.
 
-Release builds derive the APK and Play bundle versions from the tag. For example, `v0.1.1` produces version 0.1.1 with code 2. No version file edits are needed. Ordinary main pushes use the checked-in development defaults. Keep the same signing key so users can install updates over existing copies of the app.
+Release builds derive the APK and Play bundle versions from the tag. For example, `v0.1.1` produces version 0.1.1 with code 2. No version file edits are needed. Manual APK builds use the checked-in development defaults. Keep the same signing key so users can install updates over existing copies of the app.
 
 Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the base64-encoded PKCS#12 keystore with alias `espurna` and `ANDROID_KEYSTORE_PASSWORD` to its password. Keep a private backup of both because GitHub Actions secrets cannot be retrieved from the repository settings.
 
