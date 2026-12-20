@@ -16,6 +16,7 @@ test("tapping the blurred backdrop cancels menus without changing the match", as
   await expect(settings).toBeHidden();
 
   await button("Start match").tap();
+  await page.getByRole("button", { name: "Got it" }).click();
   await page.getByRole("button", { name: /, Remove life$/ }).first().tap();
   const life = page.getByText("19", { exact: true });
   const options = button("Match options");

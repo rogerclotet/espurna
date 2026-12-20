@@ -28,6 +28,7 @@ test("the highest roll starts and dice are absent from match options", async ({
   expect((await hints.nth(1).boundingBox()).y).toBeGreaterThan(600);
   await page.mouse.click(310, 630);
   await expect(diceOverlay).toBeHidden();
+  await page.getByRole("button", { name: "Got it" }).click();
   await expect(life).toHaveCount(2);
 
   await button("Match options").click();

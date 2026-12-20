@@ -8,6 +8,7 @@ test("damage follows its source, both exits work and the match survives reload",
   await page.goto("/");
   await page.getByRole("radio", { name: /Commander/ }).click();
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const map = button(/^Lime, Commander damage/);
   await map.click();
   await expect(button(/, Add commander damage$/)).toHaveCount(3);
@@ -40,6 +41,7 @@ test("four dice results and four possible winners", async ({ page }) => {
   await page.getByRole("radio", { name: /Commander/ }).click();
   await button("Start with a dice roll").click();
   await button(/^(\w+ rolled \d+\. ){4}Starting player: \w+\. Tap anywhere/).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await button("Match options").click();
   await button("Result").click();
   await expect(button(/ wins$/)).toHaveCount(4);
@@ -56,6 +58,7 @@ test("life and single-source damage warnings clear when corrected", async ({
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.getByRole("radio", { name: /Commander/ }).click();
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const map = button(/^Mint, Commander damage/);
   await map.click();
   const add = button("Peach, Add commander damage");
@@ -89,6 +92,7 @@ test("life controls reach both ends of a portrait phone", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("radio", { name: /Commander/ }).click();
   await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const totals = page.getByText("40", { exact: true });
   await expect(totals).toHaveCount(4);
   await page.mouse.click(100, 12);

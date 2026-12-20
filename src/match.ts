@@ -34,6 +34,23 @@ const change = z.object({
 });
 export type Change = z.infer<typeof change>;
 const history = z.array(change).default([]);
+export const poisonLimit = 10;
+const tax = z.int().nonnegative().multipleOf(2);
+const playerStatus = z.object({
+  poison: z.int().nonnegative(),
+  tax,
+  partnerTax: tax,
+});
+export type PlayerStatus = z.infer<typeof playerStatus>;
+export type Counter = keyof PlayerStatus;
+const emptyStatus = (count: number) =>
+  Array.from({ length: count }, () => ({ poison: 0, tax: 0, partnerTax: 0 }));
+const statuses = (count: number) =>
+  z
+    .array(playerStatus)
+    .length(count)
+    .default(() => emptyStatus(count));
+
 const match = z.object({
   history: z
     .array(
@@ -44,6 +61,7 @@ const match = z.object({
     )
     .default([]),
   settings,
+  status: statuses(2),
   life: z.tuple([z.int(), z.int()]),
   results: z.array(result),
   pair: z
@@ -55,6 +73,7 @@ const match = z.object({
 const commanderMatch = z.object({
   history,
   mode: z.literal("commander"),
+  status: statuses(commanderSeats.length),
   startingLife: settings.shape.life,
   life: z.array(z.int()).length(commanderSeats.length),
   damage: z
@@ -68,6 +87,7 @@ export function newCommander(startingLife: number): CommanderMatch {
     history: [],
     mode: "commander",
     startingLife,
+    status: emptyStatus(commanderSeats.length),
     life: commanderSeats.map(() => startingLife),
     damage: commanderSeats.map(() => commanderSeats.map(() => 0)),
   };
@@ -78,12 +98,21 @@ export const diceModes = ["d20", "1d6", "2d6"] as const;
 const game = z.union([commanderMatch, match]);
 
 export function commanderAlive(game: CommanderMatch, seat: CommanderSeat) {
-  return game.life[seat] > 0 && game.damage[seat].every((d) => d < 21);
+  return (
+    game.life[seat] > 0 &&
+    game.status[seat].poison < poisonLimit &&
+    game.damage[seat].every((d) => d < 21)
+  );
 }
 
 export function canResume(game: Match | CommanderMatch) {
   if ("results" in game)
-    return outcome(game) === undefined && game.life.every((life) => life > 0);
+    return (
+      outcome(game) === undefined &&
+      game.life.every(
+        (life, i) => life > 0 && game.status[i].poison < poisonLimit,
+      )
+    );
   return (
     game.winner === undefined &&
     commanderSeats.filter((seat) => commanderAlive(game, seat)).length > 1
@@ -92,6 +121,7 @@ export function canResume(game: Match | CommanderMatch) {
 
 export const saved = z.object({
   settings,
+  helpSeen: z.array(z.enum(["duel", "commander"])).default([]),
   haptics: z.boolean().default(true),
   appearance: z.enum(appearances).default("system"),
   dice: z.enum(diceModes).default("d20"),
@@ -144,6 +174,7 @@ export function seatColor(match: Match, seat: Seat) {
 export function newMatch(settings: Settings): Match {
   return {
     settings,
+    status: emptyStatus(2),
     life: [settings.life, settings.life],
     history: [],
     results: [],
@@ -168,8 +199,26 @@ export function resetLife(match: Match): Match {
   return {
     ...match,
     history: [],
+    status: emptyStatus(2),
     life: [match.settings.life, match.settings.life],
   };
+}
+
+export function adjustStatus(
+  game: Match | CommanderMatch,
+  seat: CommanderSeat,
+  counter: Counter,
+  direction: -1 | 1,
+) {
+  if ("results" in game) {
+    if (counter !== "poison" || outcome(game) !== undefined) return game;
+  } else if (game.winner !== undefined) return game;
+  const player = game.status[seat];
+  if (!player || (direction < 0 && !player[counter])) return game;
+  const status = [...game.status];
+  const step = counter === "poison" ? 1 : 2;
+  status[seat] = { ...player, [counter]: player[counter] + direction * step };
+  return { ...game, status };
 }
 
 export function adjustCommander(
@@ -223,7 +272,10 @@ export function lifeDelta(change: Change) {
 }
 
 export function historyRows(history: Change[]) {
-  const rows: { at: number; changes: Partial<Record<CommanderSeat, { life: number; delta: number }>> }[] = [];
+  const rows: {
+    at: number;
+    changes: Partial<Record<CommanderSeat, { life: number; delta: number }>>;
+  }[] = [];
   for (const change of history) {
     let row = rows.at(-1);
     if (!row || change.at - row.at >= changeWindowMs) {

@@ -23,6 +23,7 @@ test("appearance follows the system until overridden and settings persist across
     darkInk,
   );
   await button("Comença la partida").click();
+  await button("Entesos").click();
   await button("Opcions de la partida").click();
   await button("Configuració").click();
   await expect(button("Fosc")).toHaveAttribute("aria-selected", "true");

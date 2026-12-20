@@ -67,6 +67,7 @@ for (const {
       await page.goto("/");
       await expect(heading).toBeVisible();
       await button(start).click();
+      await button({ "en-US": "Got it", "ca-ES": "Entesos", "es-ES": "Entendido" }[locale]).click();
       await button(options).click();
       await button(home).click();
       await button(goHome).click();

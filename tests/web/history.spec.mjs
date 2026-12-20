@@ -6,6 +6,7 @@ test("Duel groups taps and holds and clears history in a new match", async ({
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const remove = button(/, Remove life$/).first();
   await remove.click();
   await remove.click({ delay: 650 });
@@ -34,6 +35,7 @@ test("Commander ignores drags and groups linked damage with other players", asyn
   await page.goto("/");
   await page.getByRole("radio", { name: /Commander/ }).click();
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const { x, y, width, height } = await button("Lime, Add life").boundingBox();
   await page.mouse.move(x + width / 2, y + height / 2);
   await page.mouse.down();
@@ -83,6 +85,7 @@ test("match controls keep the screen awake and respect the saved haptics toggle"
   await page.goto("/");
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await expect.poll(() => page.evaluate(() => window.awake)).toBe(true);
   for (const state of ["hidden", "visible"]) {
     await page.evaluate((state) => {
@@ -124,6 +127,7 @@ test("a negative Duel portrait can be restored from its skull", async ({
   await page.goto("/");
   await page.getByRole("textbox", { name: "Starting life" }).fill("9");
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const remove = button(/, Remove life$/).first();
   const name = (await remove.getAttribute("aria-label")).split(",")[0];
   await remove.click({ delay: 650 });
