@@ -41,6 +41,7 @@ import { Icon } from "./src/art";
 import { Action, Button, Segments, font, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
+  canResume,
   adjustCommander,
   adjustDuel,
   undo,
@@ -126,7 +127,11 @@ function Counter() {
       try {
         const raw = await Storage.getItem(key);
         if (!active) return;
-        if (raw) setData(saved.parse(JSON.parse(raw)));
+        if (raw) {
+          const restored = saved.parse(JSON.parse(raw));
+          if (restored.match && !canResume(restored.match)) restored.match = null;
+          setData(restored);
+        }
         setReady(true);
       } catch {
         if (active) setReadFailed(true);
@@ -225,14 +230,33 @@ function Counter() {
     setBoardRevision((n) => n + 1);
     setData({
       ...data,
+      paused: undefined,
       match: isCommander
         ? newCommander(data.commanderLife)
         : newMatch(settings),
     });
     setSheet(roll ? { roll } : null);
   }
+  function resume() {
+    const game = data.paused;
+    if (!game) return;
+    Keyboard.dismiss();
+    setData({
+      ...data,
+      ...("mode" in game
+        ? { mode: game.mode, commanderLife: game.startingLife }
+        : { mode: "duel", settings: game.settings }),
+      match: game,
+      paused: undefined,
+    });
+  }
   function goHome() {
-    setData({ ...data, match: null });
+    setTarget(null);
+    setData({
+      ...data,
+      paused: data.match && canResume(data.match) ? data.match : undefined,
+      match: null,
+    });
     close();
   }
   const zero =
@@ -636,6 +660,7 @@ function Counter() {
                     : { ...prev, settings },
                 )
               }
+              resume={data.paused && canResume(data.paused) ? resume : undefined}
               start={() => start(null)}
               startWithDice={() => start(rollDice())}
               openSettings={() => {

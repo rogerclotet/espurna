@@ -19,6 +19,12 @@ test("damage follows its source, both exits work and the match survives reload",
   await expect(page.getByText("39", { exact: true })).toBeVisible();
   await page.reload();
   await expect(map).toHaveAccessibleName(/Mint 1/);
+  await button("Match options").click();
+  await button("Home").click();
+  await button("Go home").click();
+  await page.getByRole("radio", { name: /Duel/ }).click();
+  await button("Continue match").click();
+  await expect(map).toHaveAccessibleName(/Mint 1/);
   await map.click();
   await button("Lime, Close").click();
   await button("Match options").click();
