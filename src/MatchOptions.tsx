@@ -18,16 +18,17 @@ import { useTheme } from "./theme";
 import { Button, bold } from "./ui";
 
 const actions = [
-  { sheet: "result", label: "gameResult", icon: "trophy", angle: 0 },
-  { sheet: "dice", label: "rollDice", icon: "dice", angle: 72 },
-  { sheet: "reset", label: "reset", icon: "reset", angle: 144 },
-  { sheet: "leave", label: "home", icon: "home", angle: 216 },
-  { sheet: "preferences", label: "settings", icon: "settings", angle: 288 },
+  { sheet: "result", label: "gameResult", icon: "trophy" },
+  { sheet: "dice", label: "rollDice", icon: "dice" },
+  { sheet: "history", label: "history", icon: "history" },
+  { sheet: "reset", label: "reset", icon: "reset" },
+  { sheet: "leave", label: "home", icon: "home" },
+  { sheet: "preferences", label: "settings", icon: "settings" },
+  { sheet: "undo", label: "undo", icon: "undo" },
 ] as const satisfies readonly {
   sheet: string;
   label: keyof (typeof strings)[Language];
   icon: ComponentProps<typeof Icon>["name"];
-  angle: number;
 }[];
 
 export type MatchOption = (typeof actions)[number]["sheet"];
@@ -35,12 +36,14 @@ export type MatchOption = (typeof actions)[number]["sheet"];
 export function MatchOptions({
   language,
   closing,
+  canUndo,
   onSelect,
   onClose,
   onClosed,
 }: {
   language: Language;
   closing: boolean;
+  canUndo: boolean;
   onSelect: (option: MatchOption) => void;
   onClose: () => void;
   onClosed: () => void;
@@ -90,7 +93,10 @@ export function MatchOptions({
     Math.max(248, height - verticalInset * 2 - 16),
   );
   const buttonSize = Math.max(44, Math.min(64, diameter * 0.17));
-  const orbitRadius = Math.min(diameter * 0.345, diameter / 2 - buttonSize / 2 - 22);
+  const orbitRadius = Math.min(
+    diameter * 0.345,
+    diameter / 2 - buttonSize / 2 - 22,
+  );
   const circle = {
     width: buttonSize,
     height: buttonSize,
@@ -142,15 +148,16 @@ export function MatchOptions({
             },
           ]}
         >
-          {actions.map(({ sheet, label, icon, angle }) => {
+          {actions.map(({ sheet, label, icon }, index) => {
             const primary = sheet === "result";
-            const radians = (angle * Math.PI) / 180;
+            const radians = (index * 2 * Math.PI) / actions.length;
             const x = diameter / 2 + Math.sin(radians) * orbitRadius;
             const y = diameter / 2 - Math.cos(radians) * orbitRadius;
-            const actionWidth = diameter * 0.34;
+            const actionWidth = diameter * 0.28;
             return (
               <Button
                 key={sheet}
+                disabled={sheet === "undo" && !canUndo}
                 accessibilityLabel={t[label]}
                 onPress={() => onSelect(sheet)}
                 style={[
@@ -218,6 +225,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
   },
-  label: { fontFamily: bold, fontSize: 12, lineHeight: 14, textAlign: "center" },
-  close: { backgroundColor: boardBlack, alignItems: "center", justifyContent: "center" },
+  label: {
+    fontFamily: bold,
+    fontSize: 12,
+    lineHeight: 14,
+    textAlign: "center",
+  },
+  close: {
+    backgroundColor: boardBlack,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import type { PropsWithChildren } from "react";
 import { Platform, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,6 +12,7 @@ export function GameScreen({
   children,
 }: PropsWithChildren<{ playing: boolean }>) {
   const theme = useTheme();
+  const barStyle = playing || theme === dark ? "light" : "dark";
   // Draw behind Android navigation without hiding it. Immersive mode
   // otherwise uses the first Back swipe to reveal the system bars.
   const content = (
@@ -32,10 +34,14 @@ export function GameScreen({
         activityState={2}
         style={StyleSheet.absoluteFill}
         headerConfig={{ hidden: true }}
-        statusBarStyle={playing || theme === dark ? "light" : "dark"}
-        statusBarHidden={playing}
+        statusBarStyle={Platform.OS === "android" ? barStyle : undefined}
+        statusBarHidden={Platform.OS === "android" ? playing : undefined}
         homeIndicatorHidden={playing}
       >
+        {/* Expo on iOS uses application-level status bar management. */}
+        {Platform.OS === "ios" && (
+          <StatusBar style={barStyle} hidden={playing} />
+        )}
         {content}
       </ScreenStackItem>
     </ScreenStack>

@@ -44,6 +44,8 @@ const paths = {
   settings: "M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m6 4v6",
   trophy:
     "M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8",
+  undo:"M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2",
+  history:"M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2",
   reset: "M3.5 10a8.5 8.5 0 1 1 1.8 7.5M3 5v5h5",
   home: "m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9",
   dice: "M12 2 21 7v10l-9 5-9-5V7l9-5ZM3 7l9 15 9-15H3Z",

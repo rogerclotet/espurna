@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { CounterButton, RecentChange } from "./CounterControls";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Spark, boardBlack, ink } from "./art";
@@ -68,19 +68,6 @@ function PlayerZone({
   const insets = useSafeAreaInsets();
   const color = seatColor(match, seat);
   const wins = score(match, seat);
-  const [change, setChange] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const touch = useRef({ x: 0, y: 0, moved: false });
-  function changeLife(delta: number) {
-    if (touch.current.moved) return;
-    adjust(seat, delta);
-    clearTimeout(timer.current);
-    setChange((previous) => (previous ?? 0) + delta);
-    timer.current = setTimeout(() => setChange(null), 5000);
-  }
-
   return (
     <View
       style={[
@@ -103,32 +90,12 @@ function PlayerZone({
         }}
       >
         {([-1, 1] as const).map((step) => (
-          <Button
+          <CounterButton
             key={step}
-            style={{ flex: 1 }}
-            accessibilityLabel={
-              t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)
-            }
-            accessibilityHint={step > 0 ? t.holdAdd : t.holdRemove}
-            onPressIn={({ nativeEvent }) => {
-              touch.current = {
-                x: nativeEvent.pageX,
-                y: nativeEvent.pageY,
-                moved: false,
-              };
-            }}
-            onPressMove={({ nativeEvent }) => {
-              const start = touch.current;
-              if (
-                Math.hypot(
-                  nativeEvent.pageX - start.x,
-                  nativeEvent.pageY - start.y,
-                ) > 12
-              )
-                start.moved = true;
-            }}
-            onPress={() => changeLife(step)}
-            onLongPress={() => changeLife(10 * step)}
+            step={step}
+            label={t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)}
+            hint={step > 0 ? t.holdAdd : t.holdRemove}
+            adjust={(delta) => adjust(seat, delta)}
           />
         ))}
       </View>
@@ -164,12 +131,7 @@ function PlayerZone({
         <View style={styles.sign}>
           <Icon name="plus" size={34} />
         </View>
-        {change !== null && (
-          <Text style={styles.change}>
-            {change > 0 ? "+" : ""}
-            {change}
-          </Text>
-        )}
+        <RecentChange history={match.history} target={seat} />
       </View>
       {match.settings.bestOf === 3 && (
         <Text
@@ -194,16 +156,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   sign: { width: "23%", alignItems: "center" },
-  change: {
-    position: "absolute",
-    top: "100%",
-    width: "100%",
-    textAlign: "center",
-    fontFamily: display,
-    fontSize: 26,
-    color: ink,
-    fontVariant: ["tabular-nums"],
-  },
   winCount: {
     position: "absolute",
     top: 10,

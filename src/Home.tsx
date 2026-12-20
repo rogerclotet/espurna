@@ -1,4 +1,4 @@
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useState } from "react";
 import { Icon } from "./art";
 import {
@@ -18,6 +18,8 @@ import { useTheme } from "./theme";
 
 type Props = {
   language: Language;
+  commander: boolean;
+  selectCommander: (enabled: boolean) => void;
   settings: Settings;
   change: (s: Settings) => void;
   start: () => void;
@@ -27,6 +29,8 @@ type Props = {
 export function Home({
   language,
   settings,
+  commander,
+  selectCommander,
   change,
   start,
   startWithDice,
@@ -97,20 +101,23 @@ export function Home({
               style={{ flexDirection: "row", gap: 10 }}
             >
               {(["duel", "commander"] as const).map((mode) => {
-                const active = mode === "duel";
-                const color = active ? theme.onSelected : theme.muted;
+                const duel = mode === "duel";
+                const active = duel !== commander;
+                const color = active ? theme.onSelected : theme.text;
                 return (
-                  <View
+                  <Pressable
+                    onPress={() => {
+                      if (!active) selectCommander(!duel);
+                    }}
                     key={mode}
                     accessible
                     accessibilityLabel={
-                      active
+                      duel
                         ? t.duel + ", " + t.players
-                        : "Commander, " + t.comingSoon
+                        : "Commander, " + t.fourPlayers
                     }
                     accessibilityRole="radio"
                     aria-checked={active}
-                    aria-disabled={!active}
                     style={{
                       flex: 1,
                       alignItems: "center",
@@ -122,30 +129,34 @@ export function Home({
                     }}
                   >
                     <Icon
-                      name={active ? "users" : "crown"}
+                      name={duel ? "users" : "crown"}
                       size={24}
                       color={color}
                     />
                     <Text style={[ui.label, { color, marginTop: 6 }]}>
-                      {active ? t.duel : "Commander"}
+                      {duel ? t.duel : "Commander"}
                     </Text>
                     <Text style={{ fontFamily: font, fontSize: 14, color }}>
-                      {active ? t.players : t.comingSoon}
+                      {duel ? t.players : t.fourPlayers}
                     </Text>
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>
           </View>
-          <View style={{ gap: 12 }}>
-            <Text style={[ui.caption, { color: theme.muted }]}>{t.length}</Text>
-            <Segments
-              options={[1, 3] as const}
-              selected={settings.bestOf}
-              label={(n) => (n === 1 ? t.bo1 : t.bo3)}
-              onChange={(bestOf) => change({ ...settings, bestOf })}
-            />
-          </View>
+          {!commander && (
+            <View style={{ gap: 12 }}>
+              <Text style={[ui.caption, { color: theme.muted }]}>
+                {t.length}
+              </Text>
+              <Segments
+                options={[1, 3] as const}
+                selected={settings.bestOf}
+                label={(n) => (n === 1 ? t.bo1 : t.bo3)}
+                onChange={(bestOf) => change({ ...settings, bestOf })}
+              />
+            </View>
+          )}
           <View style={{ gap: 8 }}>
             <Text style={[ui.caption, { color: theme.muted }]}>{t.life}</Text>
             <View style={[ui.between, { paddingHorizontal: 8, gap: 4 }]}>

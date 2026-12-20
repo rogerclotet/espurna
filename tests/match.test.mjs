@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newMatch, record, outcome, rollForStart, saved } from "../src/match.ts";
+import {
+  newCommander,
+  adjustDuel,
+  undo,
+  resetLife,
+  adjustCommander,
+  newMatch,
+  record,
+  outcome,
+  rollForStart,
+  saved,
+} from "../src/match.ts";
 
 test("start rolls reroll both players when their 2d6 totals tie", () => {
   const faces = [6, 1, 3, 4, 1, 2, 5, 6];
@@ -8,13 +19,19 @@ test("start rolls reroll both players when their 2d6 totals tie", () => {
 
   assert.deepEqual(rollForStart({ dice: "2d6", random }), {
     dice: "2d6",
-    players: [[1, 2], [5, 6]],
+    players: [
+      [1, 2],
+      [5, 6],
+    ],
   });
   assert.equal(faces.length, 0);
 });
 
 test("start rolls use the selected die for each player", () => {
-  for (const [dice, sides] of [["d20", 20], ["1d6", 6]]) {
+  for (const [dice, sides] of [
+    ["d20", 20],
+    ["1d6", 6],
+  ]) {
     const samples = [0.99, 0];
     assert.deepEqual(rollForStart({ dice, random: () => samples.shift() }), {
       dice,
@@ -62,4 +79,49 @@ test("a saved match with an unknown palette is rejected", () => {
     }).success,
     false,
   );
+});
+
+test("commander damage is directional and undo restores only applied damage", () => {
+  const start = newCommander(40);
+  const hit = adjustCommander(start, 0, 21, 2);
+  const second = adjustCommander(hit, 0, 4, 3);
+  assert.deepEqual(second.life, [15, 40, 40, 40]);
+  assert.deepEqual(second.damage[0], [0, 0, 21, 4]);
+  assert.deepEqual(second.damage[2], [0, 0, 0, 0]);
+  const corrected = adjustCommander(second, 0, -10, 3);
+  assert.deepEqual(corrected.life, hit.life);
+  assert.deepEqual(corrected.damage, hit.damage);
+  assert.equal(corrected.history.at(-1).delta, -4);
+  assert.deepEqual(undo(corrected), second);
+  assert.deepEqual(undo(second), hit);
+  assert.deepEqual(undo(hit), start);
+  assert.equal(adjustCommander(start, 0, -1, 2), start);
+  assert.equal(adjustCommander(start, 1, 7, 1), start);
+  assert.deepEqual(adjustCommander(start, 0, -40).damage, start.damage);
+});
+
+test("four-player dice reroll tied leaders but allow ties below first", () => {
+  const faces = [6, 6, 2, 1, 3, 3, 4, 5];
+  const roll = rollForStart({
+    dice: "1d6",
+    count: 4,
+    random: () => (faces.shift() - 0.5) / 6,
+  });
+  assert.deepEqual(roll.players, [[3], [3], [4], [5]]);
+});
+
+test("rapid taps and holds undo individually and game boundaries clear history", () => {
+  const settings = { life: 20, bestOf: 3 };
+  const start = newMatch(settings);
+  const tap = adjustDuel(start, 0, -1, 100);
+  const hold = adjustDuel(tap, 0, 10, 100);
+  assert.deepEqual(undo(hold), tap);
+  assert.deepEqual(undo(tap), start);
+  assert.equal(undo(start), start);
+  assert.deepEqual(resetLife(hold), start);
+  assert.deepEqual(record(hold, 0).history, []);
+  const { history, ...legacy } = hold;
+  const restored = saved.parse({ language: "en", match: legacy, settings });
+  assert.deepEqual(restored.match.history, []);
+  assert.equal(restored.haptics, true);
 });
