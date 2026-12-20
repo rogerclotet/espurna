@@ -4,9 +4,9 @@ import { brand } from "../src/brand.ts";
 import { strings } from "../src/strings.ts";
 
 const subtitles = {
-  ca: "Comptador de vides<br>i daus",
-  "en-US": "Life counter &amp; dice",
-  "es-ES": "Contador de vidas<br>y dados",
+  ca: "Comptador de vides MTG",
+  "en-US": "MTG life counter",
+  "es-ES": "Contador de vidas MTG",
 };
 const devices = [
   ["phone", 360, 720, 3],
@@ -20,7 +20,7 @@ async function feature(browser, locale) {
   await banner.setContent(`<style>
     @font-face { font-family: DM; src: url(data:font/ttf;base64,${font}) }
     body { margin: 0; background: ${brand.ground}; color: ${brand.spark}; font: 118px/1 DM; letter-spacing: -7px }
-    main { position: absolute; top: 120px; left: 66px }
+    main { position: absolute; top: 50%; transform: translateY(-50%); left: 66px }
     small { display: block; font: 38px/1.1 DM; letter-spacing: -1px; margin: 30px 0 0 6px }
     aside { position: absolute; width: 396px; right: 70px; top: 52px }
     svg { overflow: visible }
@@ -57,21 +57,18 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   await page.getByText(t.bo3, { exact: true }).click();
   await page.evaluate(() => document.fonts.ready);
   if (device === "phone") await feature(browser, locale);
-  await snap("02-setup");
-  // Keep the palette and roll consistent across translations.
+  await snap("05-setup");
+  // Keep the palette consistent across translations.
   await page.evaluate(() => {
     let seed = 12;
     Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   });
-  await button(t.startWithDice).click();
-  await page.getByText(t.tapToContinue, { exact: true }).first().waitFor();
-  await snap("03-dice");
-  await page.mouse.click(10, 10);
+  await button(t.start).click();
   await button(t.gotIt).click();
   const remove = page.getByRole("button", { name: new RegExp(t.dec + "$") }).first();
   for (let i = 0; i < 3; i++) await remove.click();
   await page.getByText("17", { exact: true }).waitFor();
-  await snap("01-duel");
+  await snap("02-duel");
   await button(t.options).click();
   await button(t.help).waitFor();
   await snap("04-options");
@@ -91,11 +88,11 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   }
   await page.reload();
   await button(t.options).waitFor();
-  await snap("05-commander");
+  await snap("01-commander");
   await button(t.options).click();
   await button(t.history).click();
   await page.getByRole("dialog").getByText("34", { exact: true }).waitFor();
-  await snap("06-history");
+  await snap("03-history");
   await page.close();
 }
 
