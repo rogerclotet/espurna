@@ -6,19 +6,17 @@ Catalan is the default listing language. Each section gives the title, short des
 
 Espurna: Comptador de vides
 
-Comptador de vides per a MTG i altres jocs de cartes, amb daus i marcador.
+Comptador de vides per a MTG, amb Commander per a quatre jugadors i duels 1v1.
 
-Espurna és un comptador de vides pensat per a jugadors de Magic: The Gathering (MTG) i altres jocs de cartes. Controleu les vides, tireu els daus i registreu els resultats de les partides des d’un sol dispositiu.
+Espurna és un comptador de vides per a Magic: The Gathering (MTG). Poseu el dispositiu al mig de la taula per jugar a Commander entre quatre o fer un duel 1v1. Cada jugador veu les seves vides del dret.
 
-Poseu el mòbil o la tauleta al centre de la taula. Cada jugador veu les seves vides del dret i pot tocar + o − sense girar la pantalla.
+A Commander, toqueu el mapa de qui rep el dany i indiqueu quin comandant l’ha fet. Espurna resta les vides i compta el dany de cada comandant per separat. Quan un mateix comandant fa 21 punts de dany a un jugador, el mapa ho destaca en vermell. També podeu controlar el cost addicional de cada comandant.
 
-Trieu les vides inicials i jugueu una partida o un duel al millor de tres. Per decidir qui comença, tireu un dau de vint cares o bé un o dos daus de sis cares. Si empateu, Espurna torna a tirar els daus.
+En un duel 1v1, trieu les vides inicials i jugueu una partida o un encontre al millor de tres. Anoteu les victòries i els empats sense perdre de vista el marcador.
 
-Amb quatre jugadors, trieu Commander per registrar el dany de cada comandant. Feu lliscar el dit cap al centre per ajustar els comptadors de verí i el cost addicional dels comandants.
+Toqueu + o − per sumar o restar una vida, o manteniu el botó premut per canviar-ne deu. Feu lliscar el dit cap al centre per ajustar els comptadors de verí. Si dubteu de quantes vides teníeu, toqueu l’espurna central i consulteu l’historial.
 
-Toqueu l’espurna central per anotar una victòria o un empat, consultar l’historial o tornar a la pantalla inicial. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
-
-Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió en català, castellà o anglès, amb el tema clar o fosc. Sense comptes ni anuncis.
+Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió, sense comptes ni anuncis, en català, castellà o anglès.
 
 Espurna és una aplicació independent i no oficial. No està afiliada, patrocinada ni avalada per Wizards of the Coast. Magic: The Gathering és una marca de Wizards of the Coast LLC.
 
@@ -26,19 +24,17 @@ Espurna és una aplicació independent i no oficial. No està afiliada, patrocin
 
 Espurna: Life Counter
 
-Life counter for MTG and other card games, with dice and match tracking.
+MTG life counter for four-player Commander and 1v1. Track damage and history.
 
-Espurna is a life counter for players of Magic: The Gathering (MTG) and other card games. Track life totals, roll dice and record game results on one device.
+Espurna is a life counter for Magic: The Gathering (MTG). Put one device in the middle of the table for four-player Commander or a 1v1 duel. Each player sees their life total right side up.
 
-Put your phone or tablet in the middle of the table. Each player sees their own life total right side up and can tap + or − without turning the screen.
+In Commander, tap the defending player’s map and enter damage from the attacking commander. Espurna subtracts life and tracks damage from each commander separately. A red outline shows when one commander has dealt 21 damage to a player. You can also track commander tax for both partners.
 
-Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
+For 1v1, choose your starting life and play a single game or a best-of-three match. Record wins and draws as you go, with the score on the table between you.
 
-Choose Commander for four players. Track damage from each commander and swipe toward the center to adjust poison and commander tax.
+Tap + or − to change life by one, or hold to change it by ten. Swipe toward the center to track poison counters. Unsure what your life total was last turn? Tap the center spark to check the history of life changes.
 
-Tap the spark in the center to record a win or a draw, view history or return home. When a player reaches zero, you can confirm the result or keep playing.
-
-Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with light and dark themes. No account or ads.
+Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with no accounts or ads.
 
 Espurna is an independent, unofficial app. It is not affiliated with, sponsored by or endorsed by Wizards of the Coast. Magic: The Gathering is a trademark of Wizards of the Coast LLC.
 
@@ -46,26 +42,24 @@ Espurna is an independent, unofficial app. It is not affiliated with, sponsored 
 
 Espurna: Contador de vidas
 
-Contador de vidas para MTG y otros juegos de cartas, con dados y marcador.
+Contador de vidas para MTG, con Commander para cuatro jugadores y duelos 1v1.
 
-Espurna es un contador de vidas pensado para jugadores de Magic: The Gathering (MTG) y otros juegos de cartas. Llevad la cuenta de las vidas, tirad los dados y registrad los resultados de las partidas desde un solo dispositivo.
+Espurna es un contador de vidas para Magic: The Gathering (MTG). Colocad el dispositivo en el centro de la mesa para jugar a Commander entre cuatro o disputar un duelo 1v1. Cada jugador ve sus vidas desde su lado de la mesa.
 
-Colocad el móvil o la tableta en el centro de la mesa. Cada jugador ve sus vidas desde su lado y puede tocar + o − sin girar la pantalla.
+En Commander, tocad el mapa de quien recibe el daño e indicad qué comandante lo ha causado. Espurna resta las vidas y lleva la cuenta del daño de cada comandante por separado. Cuando un mismo comandante hace 21 puntos de daño a un jugador, el mapa lo indica en rojo. También podéis controlar el coste adicional de cada comandante.
 
-Elegid las vidas iniciales y jugad una partida o un duelo al mejor de tres. Para decidir quién empieza, tirad un dado de veinte caras o uno o dos dados de seis caras. Si empatáis, Espurna vuelve a tirar los dados.
+En un duelo 1v1, elegid las vidas iniciales y jugad una partida o un encuentro al mejor de tres. Anotad las victorias y los empates sin perder de vista el marcador.
 
-Con cuatro jugadores, elegid Commander para registrar el daño de cada comandante. Deslizad el dedo hacia el centro para ajustar los contadores de veneno y el coste adicional de los comandantes.
+Tocad + o − para sumar o restar una vida, o mantened pulsado el botón para cambiar el total de diez en diez. Deslizad el dedo hacia el centro para ajustar los contadores de veneno. Si dudáis de cuántas vidas teníais, tocad la chispa central y consultad el historial.
 
-Tocad la chispa central para registrar una victoria o un empate, consultar el historial o volver a la pantalla de inicio. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
-
-Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión en español, catalán o inglés, con el tema claro u oscuro. Sin cuentas ni anuncios.
+Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión, sin cuentas ni anuncios, en español, catalán o inglés.
 
 Espurna es una aplicación independiente y no oficial. No está afiliada a Wizards of the Coast ni cuenta con su patrocinio o aval. Magic: The Gathering es una marca de Wizards of the Coast LLC.
 
 ## Console checklist
 
 - Suggested classification is App → Tools. Espurna keeps score during physical games. Confirm category, pricing, countries, intended audience and age groups yourself.
-Use the shared [icon](icon.png) and select the artwork for each Play listing language. Upload each set of six screenshots in numbered order.
+Use the shared [icon](icon.png) and select the artwork for each Play listing language. Upload Commander, 1v1, history, match options and setup in numbered order.
 
 | Language | Feature graphic | Phone | 7-inch tablet | 10-inch tablet |
 | --- | --- | --- | --- | --- |

@@ -27,7 +27,7 @@ capture() {
   for locale in en-US ca es-ES; do
     dir="store/apple/$locale/$device"
     mkdir -p "$dir"
-    for scene in 01-duel 02-setup 03-dice 04-options 05-commander 06-history; do
+    for scene in 01-commander 02-duel 03-history 04-options 05-setup; do
       xcrun simctl launch --terminate-running-process "$simulator" dev.clotet.espurna \
         -languageCode "${locale%%-*}" -scene "${scene#*-}"
       sleep 3

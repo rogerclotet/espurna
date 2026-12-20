@@ -26,9 +26,7 @@ if (scene === "commander" || scene === "history") {
   data.match = adjustCommander(game, 3, 8, 1, now);
 } else if (scene !== "setup") {
   const game = { ...newMatch(data.settings), pair: 1, swap: false };
-  data.match = scene === "dice"
-    ? game
-    : adjustDuel(adjustDuel(game, 0, -3, now - 20000), 1, -6, now);
+  data.match = adjustDuel(adjustDuel(game, 0, -3, now - 20000), 1, -6, now);
 }
 function Snapshot() {
   return (
@@ -36,9 +34,7 @@ function Snapshot() {
       <Counter
         snapshot={{
           data,
-          sheet: scene === "dice"
-            ? { roll: { dice: "d20", players: [[16], [7]] }, showHelp: false }
-            : scene === "options" || scene === "history" ? scene : null,
+          sheet: scene === "options" || scene === "history" ? scene : null,
         }}
       />
     </SafeAreaProvider>

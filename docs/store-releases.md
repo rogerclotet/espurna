@@ -114,6 +114,8 @@ Use [App Store Connect team API keys](https://developer.apple.com/help/app-store
 
 ### First iOS release
 
+Follow the [App Store listing and submission walkthrough](../store/apple/first-submission.md) from step 8 for localized copy, screenshots and review.
+
 1. On `main`, manually run **Actions → App Store release** to verify signing. The optional version overrides the checked-in version. This produces the signed `app-store-ipa` artifact without uploading it to Apple.
 2. Leave the repository variable `IOS_RELEASE_TRACK` unset or set it to `internal`. Publish a GitHub prerelease with a fresh version on main. Check the processed version and build in TestFlight, including export compliance and internal distribution.
 3. Test the build. Select it in App Store Connect for the matching version and [submit the first version manually](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app). No new upload is needed.

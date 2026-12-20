@@ -12,11 +12,13 @@ class StoreAssetsTest(unittest.TestCase):
             ("play", "tablet-7"): (1200, 1920),
             ("play", "tablet-10"): (1600, 2560),
         }
-        scenes = ("duel", "setup", "dice", "options", "commander", "history")
+        scenes = ("commander", "duel", "history", "options", "setup")
         for (store, device), size in sizes.items():
             for locale in ("en-US", "ca", "es-ES"):
+                folder = Path("store", store, locale, device)
+                self.assertEqual(len(list(folder.glob("*.png"))), len(scenes), str(folder))
                 for index, scene in enumerate(scenes, 1):
-                    path = Path("store", store, locale, device, f"{index:02}-{scene}.png")
+                    path = folder / f"{index:02}-{scene}.png"
                     with self.subTest(path=path):
                         with path.open("rb") as image:
                             header = image.read(26)
