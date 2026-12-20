@@ -1,5 +1,35 @@
 import { expect, test } from "@playwright/test";
 
+test("a duel saved by Async Storage 2 can be resumed and updated", async ({
+  browser,
+  baseURL,
+}) => {
+  const settings = { bestOf: 3, life: 20 };
+  const save = {
+    settings,
+    language: "en",
+    helpSeen: ["duel"],
+    match: { settings, life: [17, 20], results: [0], pair: 0, swap: false },
+  };
+  const page = await browser.newPage({
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: baseURL,
+        localStorage: [{ name: "espurna.duel.v1", value: JSON.stringify(save) }],
+      }],
+    },
+  });
+  await page.goto("/");
+  await expect(page.getByText("17", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /, Remove life$/ }).last().click();
+  await expect(page.getByText("16", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("16", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/, Games won: 1$/)).toBeVisible();
+  await page.close();
+});
+
 test("reopening the app restores the score and life totals of an active match", async ({
   page,
 }) => {
