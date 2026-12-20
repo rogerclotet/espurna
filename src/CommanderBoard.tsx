@@ -1,5 +1,4 @@
 import { CounterButton, RecentChange } from "./CounterControls";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, Spark, boardBlack, ink } from "./art";
@@ -75,7 +74,6 @@ export function CommanderBoard({
   menu,
 }: Props) {
   const t = strings[language];
-  const insets = useSafeAreaInsets();
   const close = () => select(null);
   return (
     <View style={{ flex: 1, backgroundColor: boardBlack }}>
@@ -119,8 +117,6 @@ export function CommanderBoard({
                   style={{
                     ...StyleSheet.absoluteFill,
                     flexDirection: "row",
-                    left: Math.max(28, insets.top, insets.bottom),
-                    right: Math.max(28, insets.top, insets.bottom),
                     bottom: 28,
                   }}
                 >
@@ -287,13 +283,14 @@ const styles = StyleSheet.create({
   counter: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-evenly",
+    justifyContent: "center",
+    gap: 8,
     width: "94%",
   },
   number: {
     fontFamily: display,
     textAlign: "center",
-    width: "48%",
+    width: "40%",
     fontVariant: ["tabular-nums"],
   },
   map: { backgroundColor: boardBlack, borderRadius: 8, padding: 2, gap: 2 },

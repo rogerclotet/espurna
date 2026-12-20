@@ -39,6 +39,6 @@ Follow the [store release guide](docs/store-releases.md) for the first manual Go
 
 Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center spark to record a game result, reset both life totals, change the language, or return home.
 
-On Android, the board fills the display behind the navigation bar. Swipe back once to bring up the end-match confirmation. Swipe back again to cancel. Life controls ignore the outer edges of the screen and drags.
+On Android, the board fills the display behind the navigation bar. Swipe back once to bring up the end-match confirmation. Swipe back again to cancel. Duel life controls ignore the outer edges of the screen. Commander accepts taps up to the top and bottom edges wherever the system delivers them. Both modes ignore drags.
 
 Reaching zero offers a win for the opponent. Choose another result or keep playing if appropriate. In best-of-three, a draw starts another game and the first player with two wins takes the match. The app saves the active match and your preferences on the device.
