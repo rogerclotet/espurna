@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("start and radial rolls can be dismissed without changing life totals", async ({
+test("the highest roll starts and dice are absent from match options", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -15,9 +15,13 @@ test("start and radial rolls can be dismissed without changing life totals", asy
   await button("Start with a dice roll").click();
   await expect(diceOverlay).toBeVisible();
   await expect(diceOverlay).toHaveAccessibleName(
-    /^\w+ rolled \d+\. \w+ rolled \d+\. Tap anywhere to continue$/,
+    /^\w+ rolled \d+\. \w+ rolled \d+\. Starting player: \w+\. Tap anywhere to continue$/,
   );
-  await expect(diceOverlay.getByText(/You start|You go second/)).toHaveCount(0);
+  const label = await diceOverlay.getAttribute("aria-label");
+  const rolls = [...label.matchAll(/(\w+) rolled (\d+)/g)];
+  const highest = rolls.sort((a, b) => Number(b[2]) - Number(a[2]))[0];
+  expect(label).toContain(`Starting player: ${highest[1]}.`);
+  await expect(diceOverlay.getByText("Starting player")).toBeVisible();
   const hints = diceOverlay.getByText("Tap anywhere to continue", { exact: true });
   await expect(hints).toHaveCount(2);
   expect((await hints.nth(0).boundingBox()).y).toBeLessThan(30);
@@ -30,10 +34,7 @@ test("start and radial rolls can be dismissed without changing life totals", asy
   await button("Settings").click();
   await button("2d6").click();
   await button("Close").click();
-  await button("Roll dice").click();
-  await expect(diceOverlay).toBeVisible();
-  await page.mouse.click(10, 10);
-  await expect(diceOverlay).toBeHidden();
+  await expect(button("Roll dice")).toHaveCount(0);
   await expect(life).toHaveCount(2);
 
   await page.reload();

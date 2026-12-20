@@ -69,7 +69,7 @@ import {
 
 import { Theme, light, dark, playerTextOnLight } from "./src/theme";
 
-type MatchSheet = Exclude<MatchOption, "dice"> | { roll: DiceRoll };
+type MatchSheet = MatchOption | { roll: DiceRoll };
 type Sheet =
   | "options"
   | MatchSheet
@@ -555,9 +555,8 @@ function Counter() {
           close();
           return;
         }
-        const next = option === "dice" ? { roll: rollDice() } : option;
         setSheet((current) =>
-          current === "options" ? { closingOptionsTo: next } : current,
+          current === "options" ? { closingOptionsTo: option } : current,
         );
       }}
       onClose={close}

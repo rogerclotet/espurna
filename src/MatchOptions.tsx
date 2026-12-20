@@ -19,7 +19,6 @@ import { Button, bold } from "./ui";
 
 const actions = [
   { sheet: "result", label: "gameResult", icon: "trophy" },
-  { sheet: "dice", label: "rollDice", icon: "dice" },
   { sheet: "history", label: "history", icon: "history" },
   { sheet: "reset", label: "reset", icon: "reset" },
   { sheet: "leave", label: "home", icon: "home" },

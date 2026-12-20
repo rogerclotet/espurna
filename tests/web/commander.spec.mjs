@@ -38,7 +38,7 @@ test("four dice results and four possible winners", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("radio", { name: /Commander/ }).click();
   await button("Start with a dice roll").click();
-  await button(/^(\w+ rolled \d+\. ){4}Tap anywhere/).click();
+  await button(/^(\w+ rolled \d+\. ){4}Starting player: \w+\. Tap anywhere/).click();
   await button("Match options").click();
   await button("Result").click();
   await expect(button(/ wins$/)).toHaveCount(4);
