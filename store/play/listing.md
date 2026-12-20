@@ -14,6 +14,8 @@ Poseu el mòbil o la tauleta al centre de la taula. Cada jugador veu les seves v
 
 Trieu les vides inicials i jugueu una partida o un duel al millor de tres. Per decidir qui comença, tireu un dau de vint cares o bé un o dos daus de sis cares. Si empateu, Espurna torna a tirar els daus.
 
+Amb quatre jugadors, trieu Commander per registrar el dany de cada comandant. Feu lliscar el dit cap al centre per ajustar els comptadors de verí i el cost addicional dels comandants.
+
 Toqueu l’espurna central per anotar una victòria o un empat, consultar l’historial o tornar a la pantalla inicial. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
 
 Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió en català, castellà o anglès, amb el tema clar o fosc. Sense comptes ni anuncis.
@@ -31,6 +33,8 @@ Espurna is a life counter for players of Magic: The Gathering (MTG) and other ca
 Put your phone or tablet in the middle of the table. Each player sees their own life total right side up and can tap + or − without turning the screen.
 
 Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
+
+Choose Commander for four players. Track damage from each commander and swipe toward the center to adjust poison and commander tax.
 
 Tap the spark in the center to record a win or a draw, view history or return home. When a player reaches zero, you can confirm the result or keep playing.
 
@@ -50,6 +54,8 @@ Colocad el móvil o la tableta en el centro de la mesa. Cada jugador ve sus vida
 
 Elegid las vidas iniciales y jugad una partida o un duelo al mejor de tres. Para decidir quién empieza, tirad un dado de veinte caras o uno o dos dados de seis caras. Si empatáis, Espurna vuelve a tirar los dados.
 
+Con cuatro jugadores, elegid Commander para registrar el daño de cada comandante. Deslizad el dedo hacia el centro para ajustar los contadores de veneno y el coste adicional de los comandantes.
+
 Tocad la chispa central para registrar una victoria o un empate, consultar el historial o volver a la pantalla de inicio. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
 
 Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión en español, catalán o inglés, con el tema claro u oscuro. Sin cuentas ni anuncios.
@@ -59,7 +65,7 @@ Espurna es una aplicación independiente y no oficial. No está afiliada a Wizar
 ## Console checklist
 
 - Suggested classification is App → Tools. Espurna keeps score during physical games. Confirm category, pricing, countries, intended audience and age groups yourself.
-Use the shared [icon](icon.png) and select the artwork for each Play listing language. Upload each set of four screenshots in numbered order.
+Use the shared [icon](icon.png) and select the artwork for each Play listing language. Upload each set of six screenshots in numbered order.
 
 | Language | Feature graphic | Phone | 7-inch tablet | 10-inch tablet |
 | --- | --- | --- | --- | --- |

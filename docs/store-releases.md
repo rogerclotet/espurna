@@ -1,6 +1,6 @@
 # Espurna store releases
 
-Android and iOS use `dev.clotet.espurna`. The GitHub APK, Play and App Store workflows run independently. Publishing a GitHub Release also starts iOS submission, even for prereleases. Without Apple credentials that job can fail independently of Play. A manual Google Play workflow run only builds an AAB.
+Android and iOS use `dev.clotet.espurna`. The GitHub APK, Play and App Store workflows run independently. Published GitHub Releases default to Play internal testing and internal TestFlight. Prereleases always use those tracks. Each store has an independent production switch. Without Apple credentials that job can fail independently of Play. A manual Google Play workflow run only builds an AAB.
 
 ## Google Play launch checklist
 
@@ -100,39 +100,39 @@ gh secret set PLAY_UPLOAD_STORE_PASSWORD --repo rogerclotet/espurna --env play-s
 ## iOS setup
 
 1. Register the explicit App ID `dev.clotet.espurna` under the Apple Developer team you want to use. Create the Espurna app record in App Store Connect and set the draft version to match the release tag without the v for the first production release. Create or reuse an Apple Distribution certificate. Export it with its private key from Keychain Access as a password-protected `.p12`. Create and download an **App Store Connect** provisioning profile for Espurna that uses that certificate. [App record setup](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app) · [Distribution provisioning](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/)
-2. Complete the first version's listing and App Review details, including its description, category, age rating, pricing, territories, support and privacy URLs, App Privacy answers, contact details and iPhone and iPad screenshots. Complete applicable account agreements and distribution declarations. For export compliance, verify the built app's use of encryption before setting the CI variable below. If the app requires documentation, handle that in App Store Connect and confirm the declaration is set for the build. [App information](https://developer.apple.com/help/app-store-connect/create-an-app-record/view-and-edit-app-information) · [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) · [Screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) · [Export compliance](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance)
-3. In **App Store Connect → Users and Access → Integrations**, have the Account Holder request API access if needed. Create a team key with the **App Manager** role. Save its `.p8` when you download it and record the key ID and issuer ID. An App Store Connect team key applies across apps on the team. [App Store Connect API keys](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/)
-4. In GitHub, create an `app-store` environment. Allow branch `main` and tags matching `v*`. Add its variables and secrets.
+2. Use the [localized listing and screenshots](../store/apple/listing.md) to complete the first version’s listing and App Review details, including its description, category, age rating, pricing, territories, support and privacy URLs, App Privacy answers, contact details and iPhone and iPad screenshots. Complete applicable account agreements and distribution declarations. For export compliance, verify the built app's use of encryption before setting the CI variable below. If the app requires documentation, handle that in App Store Connect and confirm the declaration is set for the build. [App information](https://developer.apple.com/help/app-store-connect/create-an-app-record/view-and-edit-app-information) · [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) · [Screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) · [Export compliance](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance)
+3. In TestFlight, create an [internal testing group](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) with automatic distribution enabled and add testers. CI uploads normal builds so the tested build can also be selected for your first public submission. Automatic groups receive production builds too.
+4. Configure the GitHub environments below. The signing environment stays named `app-store`. Keep API credentials in the appropriate publishing environment only. Remove old API secrets from the signing environment when migrating. Restrict signing to branch `main` and tags `v*`, and publishing to tags `v*`.
 
-| Name | Type | Value |
+| Environment | Variables | Secrets |
 | --- | --- | --- |
-| `IOS_TEAM_ID` | Variable | The Apple Developer team ID |
-| `IOS_DISTRIBUTION_P12_BASE64` | Secret | Base64-encoded distribution certificate and private key |
-| `IOS_DISTRIBUTION_P12_PASSWORD` | Secret | Password for the `.p12` |
-| `IOS_PROVISIONING_PROFILE_BASE64` | Secret | Base64-encoded App Store Connect provisioning profile |
-| `ASC_KEY_ID` | Variable | The App Store Connect API key ID |
-| `ASC_ISSUER_ID` | Variable | The App Store Connect issuer ID |
-| `ASC_KEY_BASE64` | Secret | Base64-encoded API key `.p8` |
-| `IOS_USES_NON_EXEMPT_ENCRYPTION` | Variable, optional | Set to `false` only after confirming the app uses no non-exempt encryption |
+| `app-store` | `IOS_TEAM_ID` | `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` |
+| `app-store-internal` | `ASC_KEY_ID`, `ASC_ISSUER_ID`, optional `IOS_USES_NON_EXEMPT_ENCRYPTION` | `ASC_KEY_BASE64` |
+| `app-store-production` | Same names as internal, with a separate key | `ASC_KEY_BASE64` |
 
-Use the same `base64 < FILE | tr -d '\n' | gh secret set NAME --repo rogerclotet/espurna --env app-store` pattern for each credential file. Use `gh secret set IOS_DISTRIBUTION_P12_PASSWORD --repo rogerclotet/espurna --env app-store` for the password prompt. Track certificate and profile expiry and replace the GitHub secrets when renewing.
+Use [App Store Connect team API keys](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/) with Developer access for uploads and App Manager for submission. Team keys cover other apps on the team too. Encode the signing certificate with private key, profile and API key file as single-line Base64. Store the certificate password as plain secret text. Track signing expiry. Only set the encryption variable to `false` after confirming exemption. Otherwise complete any missing compliance in App Store Connect and retry the failed job.
 
-Once the workflow is on `main`, run **Actions → App Store release → Run workflow** on `main` to verify signing and export. The manual run produces an IPA artifact. The published GitHub Release is what uploads to App Store Connect, waits for Apple to process the exact build, and submits for review with automatic release enabled. [Apple build uploads](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) · [App Review submission](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app)
+### First iOS release
+
+1. On `main`, manually run **Actions → App Store release** to verify signing. The optional version overrides the checked-in version. This produces the signed `app-store-ipa` artifact without uploading it to Apple.
+2. Leave the repository variable `IOS_RELEASE_TRACK` unset or set it to `internal`. Publish a GitHub prerelease with a fresh version on main. Check the processed version and build in TestFlight, including export compliance and internal distribution.
+3. Test the build. Select it in App Store Connect for the matching version and [submit the first version manually](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app). No new upload is needed.
+4. Once live, configure the production environment and set [Actions repository variable](https://github.com/rogerclotet/espurna/settings/variables/actions) `IOS_RELEASE_TRACK` to `production` for future full releases. Fastlane submits the exact processed build with automatic release after approval. Delete the variable to return to internal for future builds. Existing submissions are unaffected. Avoid rerunning old full workflows after changing tracks.
 
 ## Every release after setup
 
-Publish increasing tags in the form `vMAJOR.MINOR.PATCH`. CI sets the Expo version from the tag in its checkout only. The Android APK and AAB use `major × 1,000,000 + minor × 1,000 + patch − 999` so 0.1.0 stays at code 1. For example, v0.1.1 → 2, v0.1.2 → 3 and v0.2.0 → 1001. Minor and patch range from 0 to 999. Avoid leading zeros and suffixes. Use GitHub’s prerelease checkbox for internal builds. Retries reuse the same code. iOS still uses its configured build number.
+Publish increasing tags in the form `vMAJOR.MINOR.PATCH`. CI sets the Expo version from the tag in its checkout only. The Android APK and AAB use `major × 1,000,000 + minor × 1,000 + patch − 999` so 0.1.0 stays at code 1. For example, v0.1.1 → 2, v0.1.2 → 3 and v0.2.0 → 1001. Minor and patch range from 0 to 999. Avoid leading zeros and suffixes. Use GitHub’s prerelease checkbox for internal builds. Retries reuse the same code. iOS uses the App Store workflow run number as its build number. Each new run increments it, including manual builds. A retry of the same run keeps it.
 
 1. Prepare the [release notes](#release-notes) for the GitHub Release description. The initial App Store version has no What’s New field.
-2. Merge to `main`, create a higher tag such as `v0.1.1`, and publish a GitHub Release for it. A draft can be prepared in advance. Publishing triggers the configured Play track and the independent iOS submission. If iOS setup is still in progress when you publish the first Android release, rerun the App Store workflow's failed job after adding the credentials and finishing the listing. The GitHub APK release attaches its download independently.
+2. Merge to `main`, create a higher tag such as `v0.1.1`, and publish a GitHub Release for it. A draft can be prepared in advance. Publishing triggers both configured tracks independently. The GitHub APK release attaches its download independently.
 3. Check both jobs and the consoles for the version and review state. If the API only allows drafts, finish setup and roll out the intended track in Play Console using the signed AAB. Keep testing internal until you choose to launch. [Publish a draft app](https://support.google.com/googleplay/android-developer/answer/9859751)
-4. If submission fails after a build was accepted, rerun with the original version and build number once the console issue is resolved. On Play, rerun the failed submission job so it reuses the already-built AAB artifact. If Apple has a partial draft review submission from a failed run, inspect its items and clear the incomplete draft in App Store Connect before retrying. If the binary changes, reserve a new build identifier and use a new version/tag for a new GitHub Release.
+4. If submission fails after a build was accepted, rerun with the original version and build number once the console issue is resolved. Rerun the failed submission job to reuse the original IPA or AAB artifact. If Apple has a partial draft review submission from a failed run, inspect its items and clear the incomplete draft in App Store Connect before retrying. If the binary changes, reserve a new build identifier and use a new version/tag for a new GitHub Release.
 
 Store review, updated agreements, signing renewals and changes to privacy or compliance still need account-owner attention as they arise.
 
 ## Release notes
 
-Both store workflows read the GitHub Release description by tag. Write a short English description or use GitHub’s generated notes. The workflows treat unlabelled text as `en-US`, turn Markdown bullets into plain text and remove standard GitHub PR credits, the contributors section and the full changelog link. Review generated content for technical changes that users don’t need to see.
+Play and production iOS releases read the GitHub Release description by tag. Write a short English description or use GitHub’s generated notes. The workflows treat unlabelled text as `en-US`, turn Markdown bullets into plain text and remove standard GitHub PR credits, the contributors section and the full changelog link. Review generated content for technical changes that users don’t need to see.
 
 For localized notes, paste one or more of these sections into the description. Replace the sample text with changes from your release.
 

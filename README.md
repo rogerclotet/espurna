@@ -33,7 +33,7 @@ Release builds derive the APK and Play bundle versions from the tag. For example
 
 Signing uses two GitHub Actions secrets. Set `ANDROID_KEYSTORE_BASE64` to the base64-encoded PKCS#12 keystore with alias `espurna` and `ANDROID_KEYSTORE_PASSWORD` to its password. Keep a private backup of both because GitHub Actions secrets cannot be retrieved from the repository settings.
 
-Follow the [store release guide](docs/store-releases.md) for the first manual Google Play upload, automated updates and App Store setup. The Play workflow defaults to internal testing. See the [listing copy and graphics](store/play/listing.md) for Play Console.
+Follow the [store release guide](docs/store-releases.md) for the first manual Google Play upload, automated updates and App Store setup. Both stores default to internal testing. See the localized listing copy and screenshots for [Google Play](store/play/listing.md) and the [App Store](store/apple/listing.md).
 
 ## At the table
 

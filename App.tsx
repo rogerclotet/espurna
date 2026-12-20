@@ -112,18 +112,23 @@ function MatchWakeLock() {
   }, []);
   return state === "active" ? <Awake /> : null;
 }
-function Counter() {
-  const [data, setData] = useState(initial);
-  const [ready, setReady] = useState(false);
+export function Counter({
+  snapshot,
+}: {
+  snapshot?: { data: Saved; sheet: Sheet };
+}) {
+  const [data, setData] = useState(snapshot?.data ?? initial);
+  const [ready, setReady] = useState(!!snapshot);
   const [readFailed, setReadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [writeFailed, setWriteFailed] = useState(false);
   const writes = useRef(Promise.resolve());
   const screenBlurTarget = useRef<ComponentRef<typeof BlurTargetView>>(null);
   const [boardRevision, setBoardRevision] = useState(0);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<Sheet>(snapshot?.sheet ?? null);
   const [fontsLoaded, fontError] = useFonts({ Barlow, DMSans, DMSansBold });
   useEffect(() => {
+    if (snapshot) return;
     let active = true;
     async function restore() {
       try {
@@ -144,14 +149,14 @@ function Counter() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, snapshot]);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || snapshot) return;
     writes.current = writes.current
       .then(() => Storage.setItem(key, JSON.stringify(data)))
       .then(() => setWriteFailed(false))
       .catch(() => setWriteFailed(true));
-  }, [data, ready]);
+  }, [data, ready, snapshot]);
 
   const { language, settings, dice } = data;
   const commander = data.match && "mode" in data.match ? data.match : null;

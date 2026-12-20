@@ -24,12 +24,12 @@ class ReleaseVersionTest(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.org",
                         *args], cwd=self.root, check=True)
 
-    def build(self, ref, event="release", version=""):
+    def build(self, ref, event="release", version="", ios_build=""):
         return subprocess.run(
             ["bash", str(Path("scripts/check-store-release.sh").resolve())],
             cwd=self.root, capture_output=True, text=True,
             env=dict(os.environ, GITHUB_REF=ref, GITHUB_EVENT_NAME=event,
-                     GITHUB_OUTPUT=str(self.output), BUILD_VERSION=version),
+                     GITHUB_OUTPUT=str(self.output), BUILD_VERSION=version, IOS_BUILD_NUMBER=ios_build),
         )
 
     def test_release_and_retry(self):
@@ -44,6 +44,32 @@ class ReleaseVersionTest(unittest.TestCase):
                 expected["expo"]["android"]["versionCode"] = code
                 self.assertEqual(json.loads(self.config.read_text()), expected)
                 self.assertEqual(self.output.read_text().splitlines()[-1], "version=" + version)
+
+    def test_ios_run_number_and_retry(self):
+        for run in ("18", "18", "19"):
+            result = self.build("refs/tags/v0.1.1", ios_build=run)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(self.config.read_text())["expo"]["ios"]["buildNumber"], run)
+        self.assertNotEqual(self.build("refs/tags/v0.1.1", ios_build="0").returncode, 0)
+
+    def test_ios_production_requires_explicit_opt_in_and_full_release(self):
+        for track in ("", "internal", "production", "typo"):
+            for prerelease in ("true", "false", ""):
+                with self.subTest(track=track, prerelease=prerelease):
+                    self.output.write_text("")
+                    result = subprocess.run(
+                        ["bash", "scripts/ios-track.sh"], capture_output=True,
+                        env=dict(os.environ, GITHUB_OUTPUT=str(self.output),
+                                 IOS_RELEASE_TRACK=track, PRERELEASE=prerelease),
+                    )
+                    if track == "typo":
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertEqual(self.output.read_text(), "")
+                    else:
+                        self.assertEqual(result.returncode, 0)
+                        production = track == "production" and prerelease == "false"
+                        self.assertEqual(self.output.read_text().strip(),
+                                         "track=production" if production else "track=internal")
 
     def test_bad_tags_and_unmerged_commits_leave_config_unchanged(self):
         for tag in ["0.1.1", "v0.0.999", "v01.1.1", "v0.1.1-rc", "v0.1000.0",

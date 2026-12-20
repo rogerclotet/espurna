@@ -81,8 +81,10 @@ platform :ios do
     delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"]) if ENV["MATCH_KEYCHAIN_NAME"]
   end
 
-  desc "Upload and send the exact release build to App Review"
+  desc "Upload to TestFlight and submit only production releases to App Review"
   lane :submit_store do
+    track = required_env("IOS_TRACK")
+    UI.user_error!("Invalid iOS track") unless %w[internal production].include?(track)
     verify_ipa
     key = app_store_connect_api_key(
       key_id: required_env("ASC_KEY_ID"),
@@ -114,6 +116,17 @@ platform :ios do
     end
     UI.user_error!("App Store Connect build processing ended in #{build.processing_state}") unless
       build.processing_state == "VALID"
+
+    if track == "internal"
+      if build.uses_non_exempt_encryption.nil?
+        unless ENV["IOS_USES_NON_EXEMPT_ENCRYPTION"] == "false"
+          UI.user_error!("Complete export compliance for this build in App Store Connect and retry")
+        end
+        build.update(attributes: { usesNonExemptEncryption: false })
+      end
+      UI.success("#{VERSION} (#{BUILD_NUMBER}) uploaded for internal TestFlight testing")
+      next
+    end
 
     version = app.get_app_store_versions(filter: { platform: "IOS", versionString: VERSION }, includes: "build").first
     submitted_states = %w[WAITING_FOR_REVIEW IN_REVIEW PENDING_DEVELOPER_RELEASE PENDING_APPLE_RELEASE
