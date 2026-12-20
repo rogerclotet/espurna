@@ -4,20 +4,27 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Build-only version (e.g. 0.1.1). Blank uses app.json.'
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: app-store-production
+  group: app-store-release
   queue: max
 
 jobs:
-  release:
+  build:
     if: github.event_name == 'release' || github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 90
     environment: app-store
+    outputs:
+      track: ${{ steps.target.outputs.track }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       FASTLANE_SKIP_UPDATE_CHECK: '1'
@@ -27,13 +34,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Read store notes from the GitHub Release
-        if: github.event_name == 'release'
+      - id: target
         env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body | python3 scripts/release_notes.py
+          IOS_RELEASE_TRACK: ${{ vars.IOS_RELEASE_TRACK }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: bash scripts/ios-track.sh
       - run: bash scripts/check-store-release.sh
+        env:
+          BUILD_VERSION: ${{ inputs.version }}
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -59,9 +68,40 @@ jobs:
           name: app-store-ipa
           path: espurna-app-store.ipa
           if-no-files-found: error
-      - name: Upload build and submit to App Review
-        if: github.event_name == 'release'
+
+  submit:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: app-store-${{ needs.build.outputs.track }}
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: '1'
+      FASTLANE_OPT_OUT_USAGE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check-store-release.sh
         env:
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Read store notes from the GitHub Release
+        if: needs.build.outputs.track == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body | python3 scripts/release_notes.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: app-store-ipa
+      - name: Publish to ${{ needs.build.outputs.track }}
+        env:
+          IOS_TRACK: ${{ needs.build.outputs.track }}
           ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}

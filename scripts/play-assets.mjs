@@ -75,6 +75,27 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   await button(t.options).click();
   await button(t.help).waitFor();
   await snap("04-options");
+  await button(t.home).click();
+  await button(t.goHome).click();
+  await page.getByRole("radio", { name: /Commander/ }).click();
+  await button(t.start).click();
+  await button(t.gotIt).click();
+  const colors = Object.values(t.colors);
+  // Space turns apart so the history shows separate five-second windows.
+  for (const [target, source, amount] of [[0, 2, 6], [1, 0, 3], [3, 1, 8]]) {
+    await page.getByRole("button", { name: new RegExp("^" + colors[target] + ", " + t.damage) }).click();
+    const add = button(colors[source] + ", " + t.addDamage);
+    for (let i = 0; i < amount; i++) await add.click();
+    await button(t.close).click();
+    await page.waitForTimeout(5100);
+  }
+  await page.reload();
+  await button(t.options).waitFor();
+  await snap("05-commander");
+  await button(t.options).click();
+  await button(t.history).click();
+  await page.getByRole("dialog").getByText("34", { exact: true }).waitFor();
+  await snap("06-history");
   await page.close();
 }
 

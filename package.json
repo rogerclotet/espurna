@@ -29,6 +29,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/react": "~19.3.0",
+    "pngjs": "^7.0.0",
     "typescript": "~6.0.3"
   },
   "scripts": {

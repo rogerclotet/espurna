@@ -34,6 +34,14 @@ fi
 # Only the runner checkout changes. Expo reads this before native prebuild.
 config=$(jq -e --arg version "$version" --argjson code "$code" \
   '.expo.version = $version | .expo.android.versionCode = $code' app.json)
+if [[ -n "${IOS_BUILD_NUMBER:-}" ]]; then
+  if [[ ! "$IOS_BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+    echo "::error::Expected a positive iOS build number."
+    exit 1
+  fi
+  echo "iOS build $IOS_BUILD_NUMBER"
+  config=$(jq -e --arg build "$IOS_BUILD_NUMBER" '.expo.ios.buildNumber = $build' <<< "$config")
+fi
 printf '%s\n' "$config" > app.json
 printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 echo "Building $version (Android version code $code)"
