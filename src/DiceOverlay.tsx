@@ -13,7 +13,17 @@ import {
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ink, paper } from "./art";
-import { diceTotal, rollForStart, seatColor, type DiceRoll, type Match } from "./match";
+import { CommanderGrid } from "./CommanderBoard";
+import {
+  commanderSeats,
+  commanderColors,
+  type CommanderMatch,
+  diceTotal,
+  rollForStart,
+  seatColor,
+  type DiceRoll,
+  type Match,
+} from "./match";
 import { strings, type Language } from "./strings";
 import { display, font } from "./ui";
 
@@ -108,7 +118,7 @@ export function DiceOverlay({
   language,
   close,
 }: {
-  match: Match;
+  match: Match | CommanderMatch;
   roll: DiceRoll;
   language: Language;
   close: () => void;
@@ -116,84 +126,157 @@ export function DiceOverlay({
   const t = strings[language];
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const size = Math.min(112, width * 0.28, height * 0.21);
+  const four = "mode" in match;
+  const size = four
+    ? Math.min(92, width * 0.125, height * 0.18)
+    : Math.min(112, width * 0.28, height * 0.21);
   const [progress] = useState(() => new Animated.Value(0));
-  const [animation, setAnimation] = useState<RollAnimation>({ phase: "waiting" });
+  const [animation, setAnimation] = useState<RollAnimation>({
+    phase: "waiting",
+  });
   const tumble = useMemo(
-    () => [-1, 1].map((direction) => ({
-      transform: [
-        {
-          translateX: progress.interpolate({
-            inputRange: tumbleKeyframes,
-            outputRange: [0.58, 0.34, 0.16, 0.05, -0.03, 0]
-              .map((offset) => offset * size * direction),
-          }),
-        },
-        {
-          translateY: progress.interpolate({
-            inputRange: tumbleKeyframes,
-            outputRange: [-0.18, 0.06, -0.12, 0.025, -0.025, 0]
-              .map((offset) => offset * size),
-          }),
-        },
-        {
-          rotate: progress.interpolate({
-            inputRange: tumbleKeyframes,
-            outputRange: [265, 158, 78, 28, -8, 0].map((angle) => `${angle * direction}deg`),
-          }),
-        },
-      ],
-    })),
+    () =>
+      [-1, 1].map((direction) => ({
+        transform: [
+          {
+            translateX: progress.interpolate({
+              inputRange: tumbleKeyframes,
+              outputRange: [0.58, 0.34, 0.16, 0.05, -0.03, 0].map(
+                (offset) => offset * size * direction,
+              ),
+            }),
+          },
+          {
+            translateY: progress.interpolate({
+              inputRange: tumbleKeyframes,
+              outputRange: [-0.18, 0.06, -0.12, 0.025, -0.025, 0].map(
+                (offset) => offset * size,
+              ),
+            }),
+          },
+          {
+            rotate: progress.interpolate({
+              inputRange: tumbleKeyframes,
+              outputRange: [265, 158, 78, 28, -8, 0].map(
+                (angle) => `${angle * direction}deg`,
+              ),
+            }),
+          },
+        ],
+      })),
     [progress, size],
   );
   useEffect(() => {
     let active = true;
     let timers: ReturnType<typeof setTimeout>[] = [];
     const showPreview = () => {
-      setAnimation({ phase: "rolling", players: rollForStart({ dice: roll.dice }).players });
+      setAnimation({
+        phase: "rolling",
+        players: rollForStart({ dice: roll.dice, count: four ? 4 : 2 }).players,
+      });
     };
     const settle = () => {
       if (active) setAnimation({ phase: "settled" });
     };
-    void AccessibilityInfo.isReduceMotionEnabled().then(
-      (reduceMotion) => {
-        if (!active) return;
-        if (reduceMotion) {
-          settle();
-          return;
-        }
-        progress.setValue(0);
-        showPreview();
-        timers = faceChangeTimes.map((delay) => setTimeout(showPreview, delay));
-        Animated.timing(progress, {
-          toValue: 1,
-          duration: rollDuration,
-          easing: Easing.linear,
-          useNativeDriver: Platform.OS !== "web",
-        }).start(({ finished }) => {
-          timers.forEach(clearTimeout);
-          if (finished) settle();
-        });
-      },
-      settle,
-    );
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (!active) return;
+      if (reduceMotion) {
+        settle();
+        return;
+      }
+      progress.setValue(0);
+      showPreview();
+      timers = faceChangeTimes.map((delay) => setTimeout(showPreview, delay));
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: rollDuration,
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== "web",
+      }).start(({ finished }) => {
+        timers.forEach(clearTimeout);
+        if (finished) settle();
+      });
+    }, settle);
     return () => {
       active = false;
       timers.forEach(clearTimeout);
       progress.stopAnimation();
     };
-  }, [progress, roll]);
+  }, [progress, roll, four]);
 
-  const seats = ([1, 0] as const).map((seat) => ({
-    seat,
-    color: seatColor(match, seat),
-    faces: roll.players[seat],
-  }));
-  const summary = animation.phase === "settled"
-    ? seats
-        .map(({ color, faces }) => `${t.colors[color]} ${t.rolled} ${diceTotal(faces)}.`)
-        .join(" ")
-    : `${t.rollingDice}.`;
+  const seats = four
+    ? commanderSeats.map((seat) => ({
+        seat,
+        color: commanderColors[seat],
+        faces: roll.players[seat],
+      }))
+    : ([1, 0] as const).map((seat) => ({
+        seat,
+        color: seatColor(match, seat),
+        faces: roll.players[seat],
+      }));
+  const summary =
+    animation.phase === "settled"
+      ? seats
+          .map(
+            ({ color, faces }) =>
+              `${t.colors[color]} ${t.rolled} ${diceTotal(faces)}.`,
+          )
+          .join(" ")
+      : `${t.rollingDice}.`;
+
+  function zone({ seat, color, faces }: (typeof seats)[number]) {
+    return (
+      <View
+        pointerEvents="none"
+        key={seat}
+        style={[styles.zone, !four && seat === 1 && styles.opposite]}
+      >
+        {animation.phase !== "waiting" && (
+          <View style={styles.result}>
+            <View style={styles.dice}>
+              {(animation.phase === "rolling"
+                ? animation.players[seat]
+                : faces
+              ).map((face, index) => (
+                <Animated.View
+                  key={index}
+                  style={
+                    animation.phase === "rolling" ? tumble[index] : undefined
+                  }
+                >
+                  <Die
+                    d20={roll.dice === "d20"}
+                    face={face}
+                    color={color}
+                    size={size}
+                  />
+                </Animated.View>
+              ))}
+            </View>
+            {faces.length === 2 && (
+              <Text style={styles.total} maxFontSizeMultiplier={1.4}>
+                {animation.phase === "settled" ? diceTotal(faces) : "\u00a0"}
+              </Text>
+            )}
+          </View>
+        )}
+        <Text
+          style={[
+            styles.hint,
+            {
+              bottom: four
+                ? 6
+                : Math.max(12, (seat === 1 ? insets.top : insets.bottom) + 6),
+            },
+          ]}
+          maxFontSizeMultiplier={1.4}
+        >
+          {t.tapToContinue}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <Pressable
@@ -202,43 +285,11 @@ export function DiceOverlay({
       accessibilityLabel={`${summary} ${t.tapToContinue}`}
       onPress={close}
     >
-      {seats.map(({ seat, color, faces }) => (
-        <View
-          pointerEvents="none"
-          key={seat}
-          style={[styles.zone, seat === 1 && styles.opposite]}
-        >
-          {animation.phase !== "waiting" && (
-            <View style={styles.result}>
-              <View style={styles.dice}>
-                {(animation.phase === "rolling" ? animation.players[seat] : faces)
-                  .map((face, index) => (
-                    <Animated.View
-                      key={index}
-                      style={animation.phase === "rolling" ? tumble[index] : undefined}
-                    >
-                      <Die d20={roll.dice === "d20"} face={face} color={color} size={size} />
-                    </Animated.View>
-                  ))}
-              </View>
-              {faces.length === 2 && (
-                <Text style={styles.total} maxFontSizeMultiplier={1.4}>
-                  {animation.phase === "settled" ? diceTotal(faces) : "\u00a0"}
-                </Text>
-              )}
-            </View>
-          )}
-          <Text
-            style={[
-              styles.hint,
-              { bottom: Math.max(12, (seat === 1 ? insets.top : insets.bottom) + 6) },
-            ]}
-            maxFontSizeMultiplier={1.4}
-          >
-            {t.tapToContinue}
-          </Text>
-        </View>
-      ))}
+      {four ? (
+        <CommanderGrid render={(seat) => zone(seats[seat])} />
+      ) : (
+        seats.map(zone)
+      )}
     </Pressable>
   );
 }

@@ -4,7 +4,7 @@ const translations = [
   {
     locale: "en-US",
     home: "Home",
-    soon: "Coming soon",
+    players: "4 players",
     goHome: "Go home",
     start: "Start match",
     options: "Match options",
@@ -14,7 +14,7 @@ const translations = [
   {
     locale: "ca-ES",
     home: "Inici",
-    soon: "Pròximament",
+    players: "4 jugadors",
     goHome: "Ves a l'inici",
     start: "Comença la partida",
     options: "Opcions de la partida",
@@ -24,7 +24,7 @@ const translations = [
   {
     locale: "es-ES",
     home: "Inicio",
-    soon: "Próximamente",
+    players: "4 jugadores",
     goHome: "Ir al inicio",
     start: "Iniciar encuentro",
     options: "Opciones del encuentro",
@@ -36,7 +36,7 @@ const translations = [
 for (const {
   locale,
   home,
-  soon,
+  players,
   goHome,
   start,
   options,
@@ -46,17 +46,16 @@ for (const {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test("Commander is marked as coming soon and cannot start a match", async ({
-      page,
-    }) => {
+    test("Commander starts a four-player match", async ({ page }) => {
       await page.goto("/");
-      const commander = page.getByLabel(`Commander, ${soon}`, { exact: true });
+      const commander = page.getByLabel(`Commander, ${players}`, {
+        exact: true,
+      });
       await expect(commander).toBeVisible();
-      await expect(commander).toHaveAttribute("aria-disabled", "true");
-      await expect(commander.getByText(soon)).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: start, exact: true }),
-      ).toBeEnabled();
+      await commander.click();
+      await expect(commander).toHaveAttribute("aria-checked", "true");
+      await page.getByRole("button", { name: start, exact: true }).click();
+      await expect(page.getByText("40", { exact: true })).toHaveCount(4);
     });
 
     test("the home heading and return actions use the same terminology", async ({

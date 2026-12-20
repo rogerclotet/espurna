@@ -7,6 +7,8 @@ import {
 } from "react";
 import {
   ActivityIndicator,
+  AppState,
+  Switch,
   useColorScheme,
   BackHandler,
   Keyboard,
@@ -18,6 +20,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { feedback } from "./src/CounterControls";
+import { History } from "./src/History";
+import { useKeepAwake } from "expo-keep-awake";
 import { GameScreen } from "./src/GameScreen";
 import { useFonts } from "expo-font";
 import { BlurTargetView } from "expo-blur";
@@ -27,6 +32,7 @@ import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold
 import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Home } from "./src/Home";
+import { CommanderBoard } from "./src/CommanderBoard";
 import { Board, boardSeatOrder } from "./src/Board";
 import { DiceOverlay } from "./src/DiceOverlay";
 import { MatchOptions, type MatchOption } from "./src/MatchOptions";
@@ -35,6 +41,13 @@ import { Icon } from "./src/art";
 import { Action, Button, Segments, font, ui } from "./src/ui";
 import { languages, strings } from "./src/strings";
 import {
+  adjustCommander,
+  adjustDuel,
+  undo,
+  commanderColors,
+  commanderSeats,
+  newCommander,
+  type CommanderSeat,
   appearances,
   diceModes,
   newMatch,
@@ -66,6 +79,9 @@ const key = "espurna.duel.v1";
 function initial(): Saved {
   const code = getLocales()[0]?.languageCode;
   return {
+    haptics: true,
+    mode: "duel",
+    commanderLife: 40,
     settings: { life: 20, bestOf: 1 },
     appearance: "system",
     dice: "d20",
@@ -79,6 +95,19 @@ export default function App() {
       <Counter />
     </SafeAreaProvider>
   );
+}
+function Awake() {
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
+  return null;
+}
+// Browsers release screen wake locks when the page is hidden.
+function MatchWakeLock() {
+  const [state, setState] = useState(AppState.currentState);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", setState);
+    return () => subscription.remove();
+  }, []);
+  return state === "active" ? <Awake /> : null;
 }
 function Counter() {
   const [data, setData] = useState(initial);
@@ -116,15 +145,21 @@ function Counter() {
       .catch(() => setWriteFailed(true));
   }, [data, ready]);
 
-  const { match, language, settings, dice } = data;
+  const { language, settings, dice } = data;
+  const commander = data.match && "mode" in data.match ? data.match : null;
+  const match = data.match && "results" in data.match ? data.match : null;
+  const isCommander = data.mode === "commander";
+  const [target, setTarget] = useState<CommanderSeat | null>(null);
+  const rollDice = () => rollForStart({ dice, count: isCommander ? 4 : 2 });
   const system = useColorScheme();
   const theme =
     (data.appearance === "system" ? system : data.appearance) === "dark"
       ? dark
       : light;
   const t = strings[language];
-  const finish = match ? outcome(match) : undefined;
-  const playing = match !== null;
+  const duelResult = match ? outcome(match) : undefined;
+  const finish = duelResult ?? commander?.winner;
+  const playing = data.match !== null;
   const dialogOpen = sheet !== null || finish !== undefined;
   const inlineDialog = Platform.OS !== "web";
   const close = useCallback(() => {
@@ -151,34 +186,49 @@ function Counter() {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (!dialogOpen) setSheet("leave");
+        if (target !== null) setTarget(null);
+        else if (!dialogOpen) setSheet("leave");
         else if (finish === undefined) close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [playing, dialogOpen, finish, close]);
+  }, [playing, dialogOpen, finish, close, target]);
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
     if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
       setSheet({ zero: seat });
-    setData((prev) => {
-      if (!prev.match) return prev;
-      const life: [number, number] = [...prev.match.life];
-      life[seat] += delta;
-      return { ...prev, match: { ...prev.match, life } };
-    });
+    feedback(data.haptics, Math.abs(delta) > 1);
+    const at = Date.now();
+    setData((prev) =>
+      prev.match && "results" in prev.match
+        ? { ...prev, match: adjustDuel(prev.match, seat, delta, at) }
+        : prev,
+    );
+  }
+  function undoLast() {
+    feedback(data.haptics);
+    setData((prev) =>
+      prev.match ? { ...prev, match: undo(prev.match) } : prev,
+    );
   }
   function report(result: Result) {
     setData((prev) =>
-      prev.match ? { ...prev, match: record(prev.match, result) } : prev,
+      prev.match && "results" in prev.match
+        ? { ...prev, match: record(prev.match, result) }
+        : prev,
     );
     close();
   }
   function start(roll: DiceRoll | null) {
     Keyboard.dismiss();
     setBoardRevision((n) => n + 1);
-    setData({ ...data, match: newMatch(settings) });
+    setData({
+      ...data,
+      match: isCommander
+        ? newCommander(data.commanderLife)
+        : newMatch(settings),
+    });
     setSheet(roll ? { roll } : null);
   }
   function goHome() {
@@ -209,6 +259,20 @@ function Counter() {
       </>
     );
   }
+  function commanderLabel(result: CommanderSeat | "draw") {
+    if (result === "draw") return t.draw;
+    const color = commanderColors[result];
+    return (
+      <>
+        <Text
+          style={{ color: theme === light ? playerTextOnLight[color] : color }}
+        >
+          {t.colors[color]}
+        </Text>{" "}
+        {t.wins}
+      </>
+    );
+  }
   const title =
     finish !== undefined ? (
       t.finished
@@ -218,10 +282,16 @@ function Counter() {
       </>
     ) : sheet === "preferences" ? (
       t.settings
+    ) : sheet === "history" ? (
+      t.history
     ) : sheet === "result" ? (
       t.result
     ) : sheet === "reset" ? (
-      t.resetAsk
+      commander ? (
+        t.resetCommander
+      ) : (
+        t.resetAsk
+      )
     ) : sheet === "leave" ? (
       t.leaveAsk
     ) : (
@@ -314,17 +384,21 @@ function Counter() {
               </Button>
             )}
           </View>
-          {finish !== undefined && match ? (
+          {finish !== undefined ? (
             <>
               <Text style={[ui.label, { color: theme.text, marginBottom: 12 }]}>
-                {resultLabel(match, finish)}
-                {settings.bestOf === 3
+                {match && duelResult !== undefined
+                  ? resultLabel(match, duelResult)
+                  : commanderLabel(finish)}
+                {match && settings.bestOf === 3
                   ? "   " + score(match, 0) + " - " + score(match, 1)
                   : ""}
               </Text>
               <Action primary label={t.rematch} onPress={() => start(null)} />
               <Action label={t.goHome} onPress={goHome} />
             </>
+          ) : sheet === "history" && data.match ? (
+            <History game={data.match} language={language} />
           ) : sheet === "preferences" ? (
             <>
               <Text style={[ui.caption, { color: theme.muted }]}>
@@ -358,6 +432,20 @@ function Counter() {
                   setData((prev) => ({ ...prev, language }))
                 }
               />
+              <View style={[ui.between, { marginTop: 10 }]}>
+                <Text
+                  style={[ui.caption, { color: theme.text, flexShrink: 1 }]}
+                >
+                  {t.haptics}
+                </Text>
+                <Switch
+                  accessibilityLabel={t.haptics}
+                  value={data.haptics}
+                  onValueChange={(haptics) =>
+                    setData((prev) => ({ ...prev, haptics }))
+                  }
+                />
+              </View>
               <Text style={[ui.caption, { color: theme.muted, marginTop: 16 }]}>
                 {t.privacy}
               </Text>
@@ -368,6 +456,17 @@ function Counter() {
                 {t.privacyText}
               </Text>
             </>
+          ) : sheet === "result" && commander ? (
+            [...commanderSeats, "draw" as const].map((winner) => (
+              <Action
+                key={winner}
+                label={commanderLabel(winner)}
+                onPress={() => {
+                  setData({ ...data, match: { ...commander, winner } });
+                  close();
+                }}
+              />
+            ))
           ) : sheet === "result" && match ? (
             ([...boardSeatOrder, "draw"] as const).map((r) => (
               <Action
@@ -384,6 +483,13 @@ function Counter() {
                 onPress={() => report(other(zero))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
+              <Action
+                label={t.undo}
+                onPress={() => {
+                  undoLast();
+                  close();
+                }}
+              />
               <Action label={t.resume} onPress={close} />
             </>
           ) : (
@@ -393,7 +499,13 @@ function Counter() {
                 label={sheet === "leave" ? t.goHome : t.confirm}
                 onPress={() => {
                   if (sheet === "leave") goHome();
-                  else if (match) {
+                  else if (commander) {
+                    setData({
+                      ...data,
+                      match: newCommander(commander.startingLife),
+                    });
+                    close();
+                  } else if (match) {
                     setBoardRevision((n) => n + 1);
                     setData({ ...data, match: resetLife(match) });
                     close();
@@ -411,9 +523,15 @@ function Counter() {
     <MatchOptions
       language={language}
       closing={closingOptions}
+      canUndo={!!data.match?.history.length}
       onSelect={(option) => {
-        const next =
-          option === "dice" ? { roll: rollForStart({ dice }) } : option;
+        if (closingOptions) return;
+        if (option === "undo") {
+          undoLast();
+          close();
+          return;
+        }
+        const next = option === "dice" ? { roll: rollDice() } : option;
         setSheet((current) =>
           current === "options" ? { closingOptionsTo: next } : current,
         );
@@ -425,9 +543,9 @@ function Counter() {
     sheetDialog
   );
   const overlay =
-    roll && match ? (
+    roll && data.match ? (
       <DiceOverlay
-        match={match}
+        match={data.match}
         roll={roll}
         language={language}
         close={close}
@@ -443,6 +561,7 @@ function Counter() {
   return (
     <Theme.Provider value={theme}>
       <GameScreen playing={playing}>
+        {playing && finish === undefined && <MatchWakeLock />}
         {writeFailed && (
           <Text
             accessibilityRole="alert"
@@ -459,7 +578,39 @@ function Counter() {
             dialogOpen ? "no-hide-descendants" : "auto"
           }
         >
-          {match ? (
+          {commander ? (
+            <CommanderBoard
+              game={commander}
+              language={language}
+              target={target}
+              select={setTarget}
+              menu={() => setSheet("options")}
+              adjust={(seat, delta, source) => {
+                if (
+                  source !== undefined &&
+                  delta < 0 &&
+                  !commander.damage[seat][source]
+                )
+                  return;
+                feedback(data.haptics, Math.abs(delta) > 1);
+                const at = Date.now();
+                setData((prev) =>
+                  prev.match && "mode" in prev.match
+                    ? {
+                        ...prev,
+                        match: adjustCommander(
+                          prev.match,
+                          seat,
+                          delta,
+                          source,
+                          at,
+                        ),
+                      }
+                    : prev,
+                );
+              }}
+            />
+          ) : match ? (
             <Board
               key={`${boardRevision}-${match.results.length}`}
               match={match}
@@ -470,10 +621,23 @@ function Counter() {
           ) : (
             <Home
               language={language}
-              settings={settings}
-              change={(settings) => setData((prev) => ({ ...prev, settings }))}
+              key={data.mode}
+              commander={isCommander}
+              selectCommander={(enabled) =>
+                setData({ ...data, mode: enabled ? "commander" : "duel" })
+              }
+              settings={
+                isCommander ? { bestOf: 1, life: data.commanderLife } : settings
+              }
+              change={(settings) =>
+                setData((prev) =>
+                  isCommander
+                    ? { ...prev, commanderLife: settings.life }
+                    : { ...prev, settings },
+                )
+              }
               start={() => start(null)}
-              startWithDice={() => start(rollForStart({ dice }))}
+              startWithDice={() => start(rollDice())}
               openSettings={() => {
                 Keyboard.dismiss();
                 setSheet("preferences");

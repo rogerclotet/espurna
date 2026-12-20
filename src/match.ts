@@ -13,7 +13,36 @@ const settings = z.object({
   life: z.int().min(1).max(999),
 });
 const result = z.union([z.literal(0), z.literal(1), z.literal("draw")]);
+export const commanderSeats = [0, 1, 2, 3] as const;
+export type CommanderSeat = (typeof commanderSeats)[number];
+export const commanderColors = [
+  pairs[0][0],
+  pairs[0][1],
+  pairs[1][0],
+  pairs[1][1],
+] as const;
+const commanderResult = z.union([
+  ...commanderSeats.map((seat) => z.literal(seat)),
+  z.literal("draw"),
+]);
+const change = z.object({
+  target: z.literal(commanderSeats),
+  source: z.literal(commanderSeats).optional(),
+  delta: z.int(),
+  life: z.int(),
+  at: z.int(),
+});
+export type Change = z.infer<typeof change>;
+const history = z.array(change).default([]);
 const match = z.object({
+  history: z
+    .array(
+      change.extend({
+        target: z.literal([0, 1]),
+        source: z.undefined().optional(),
+      }),
+    )
+    .default([]),
   settings,
   life: z.tuple([z.int(), z.int()]),
   results: z.array(result),
@@ -23,14 +52,38 @@ const match = z.object({
     .max(pairs.length - 1),
   swap: z.boolean(),
 });
+const commanderMatch = z.object({
+  history,
+  mode: z.literal("commander"),
+  startingLife: settings.shape.life,
+  life: z.array(z.int()).length(commanderSeats.length),
+  damage: z
+    .array(z.array(z.int().nonnegative()).length(commanderSeats.length))
+    .length(commanderSeats.length),
+  winner: commanderResult.optional(),
+});
+export type CommanderMatch = z.infer<typeof commanderMatch>;
+export function newCommander(startingLife: number): CommanderMatch {
+  return {
+    history: [],
+    mode: "commander",
+    startingLife,
+    life: commanderSeats.map(() => startingLife),
+    damage: commanderSeats.map(() => commanderSeats.map(() => 0)),
+  };
+}
+
 export const appearances = ["system", "light", "dark"] as const;
 export const diceModes = ["d20", "1d6", "2d6"] as const;
 export const saved = z.object({
   settings,
+  haptics: z.boolean().default(true),
   appearance: z.enum(appearances).default("system"),
   dice: z.enum(diceModes).default("d20"),
   language: z.enum(["ca", "es", "en"]),
-  match: match.nullable(),
+  mode: z.enum(["duel", "commander"]).default("duel"),
+  commanderLife: settings.shape.life.default(40),
+  match: z.union([commanderMatch, match]).nullable(),
 });
 export type Saved = z.infer<typeof saved>;
 export type Settings = Saved["settings"];
@@ -40,7 +93,7 @@ export type DiceMode = Saved["dice"];
 export type DiceFaces = [number] | [number, number];
 export type DiceRoll = {
   dice: DiceMode;
-  players: [DiceFaces, DiceFaces];
+  players: DiceFaces[];
 };
 
 export function diceTotal(faces: DiceFaces) {
@@ -49,19 +102,22 @@ export function diceTotal(faces: DiceFaces) {
 
 export function rollForStart({
   dice,
+  count = 2,
   random = Math.random,
 }: {
   dice: DiceMode;
+  count?: 2 | 4;
   random?: () => number;
 }): DiceRoll {
   const sides = dice === "d20" ? 20 : 6;
   const face = () => Math.floor(random() * sides) + 1;
   const roll = (): DiceFaces => (dice === "2d6" ? [face(), face()] : [face()]);
   while (true) {
-    const first = roll();
-    const second = roll();
-    if (diceTotal(first) !== diceTotal(second))
-      return { dice, players: [first, second] };
+    const players = Array.from({ length: count }, roll);
+    const totals = players.map(diceTotal);
+    const highest = Math.max(...totals);
+    if (totals.indexOf(highest) === totals.lastIndexOf(highest))
+      return { dice, players };
   }
 }
 
@@ -73,6 +129,7 @@ export function newMatch(settings: Settings): Match {
   return {
     settings,
     life: [settings.life, settings.life],
+    history: [],
     results: [],
     pair: Math.floor(Math.random() * pairs.length),
     swap: Math.random() < 0.5,
@@ -92,5 +149,71 @@ export function record(match: Match, result: Result): Match {
   return outcome(next) === undefined ? resetLife(next) : next;
 }
 export function resetLife(match: Match): Match {
-  return { ...match, life: [match.settings.life, match.settings.life] };
+  return {
+    ...match,
+    history: [],
+    life: [match.settings.life, match.settings.life],
+  };
+}
+
+export function adjustCommander(
+  game: CommanderMatch,
+  target: CommanderSeat,
+  delta: number,
+  source?: CommanderSeat,
+  at = Date.now(),
+): CommanderMatch {
+  if (game.winner !== undefined || source === target) return game;
+  const life = [...game.life];
+  const damage = [...game.damage];
+  if (source !== undefined) {
+    delta = Math.max(delta, -damage[target][source]);
+    damage[target] = [...damage[target]];
+    damage[target][source] += delta;
+  }
+  if (!delta) return game;
+  life[target] += source === undefined ? delta : -delta;
+  return {
+    ...game,
+    life,
+    damage,
+    history: [
+      ...game.history,
+      { target, source, delta, life: life[target], at },
+    ],
+  };
+}
+
+export function adjustDuel(
+  game: Match,
+  target: Seat,
+  delta: number,
+  at = Date.now(),
+): Match {
+  if (outcome(game) !== undefined || !delta) return game;
+  const life: Match["life"] = [...game.life];
+  life[target] += delta;
+  return {
+    ...game,
+    life,
+    history: [...game.history, { target, delta, life: life[target], at }],
+  };
+}
+
+export function undo(game: Match | CommanderMatch): Match | CommanderMatch {
+  if ("mode" in game) {
+    const last = game.history.at(-1);
+    if (!last || game.winner !== undefined) return game;
+    const previous = adjustCommander(
+      game,
+      last.target,
+      -last.delta,
+      last.source,
+    );
+    return { ...previous, history: game.history.slice(0, -1) };
+  }
+  const last = game.history.at(-1);
+  if (!last || outcome(game) !== undefined) return game;
+  const previous = adjustDuel(game, last.target, -last.delta);
+  return { ...previous, history: game.history.slice(0, -1) };
 }

@@ -1,6 +1,10 @@
 # Espurna
 
-A React Native life counter for Magic on phones and tablets. Duel supports single games and best-of-three matches in Catalan, Spanish, or English. Commander is coming soon.
+A React Native life counter for Magic on phones and tablets. Duel supports single games and best-of-three matches in Catalan, Spanish, or English. Commander supports four players with 40 starting life by default. Tap the map below your life total to adjust damage from each opposing commander. Adding damage subtracts life, and removing damage restores it. Tap your own zone or the center × to return. A red outline flags zero life or 21 damage from a single commander. You can still edit the counters.
+
+In either mode, tap to change a counter by one or hold to change it by ten. The recent change stays visible for five seconds. Open the center menu and choose **Undo** to reverse one tap or hold, including any linked commander damage. **History** shows the current game’s changes, newest first. It survives reopening the app and clears when you reset or start another game.
+
+Active games keep the screen awake on supported devices. Turn off tap and hold feedback in **Settings → Haptic feedback**.
 
 ## Run locally
 
