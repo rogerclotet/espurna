@@ -8,7 +8,7 @@ Use the numbered PNGs in each language folder. The first two show a duel and set
 | English (US) | [iPhone](en-US/iphone) | [iPad](en-US/ipad) |
 | Español (España) | [iPhone](es-ES/iphone) | [iPad](es-ES/ipad) |
 
-The build includes the [1024 × 1024 icon](../../assets/icon.png). Check name availability, support URL, copyright, category (suggested Utilities), age rating, territories and [privacy policy](https://rogerclotet.github.io/espurna/privacy.html) before submitting. Verify privacy and export compliance against the shipping binary.
+The build includes the [1024 × 1024 icon](../../assets/icon.png). Check name availability, [support URL](https://rogerclotet.github.io/espurna/support.html), copyright, category (suggested Utilities), age rating, territories and [privacy policy](https://rogerclotet.github.io/espurna/privacy.html) before submitting. Verify privacy and export compliance against the shipping binary.
 
 ## Català
 

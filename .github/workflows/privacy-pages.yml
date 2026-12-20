@@ -1,10 +1,13 @@
-name: Publish privacy policy
+name: Publish privacy and support pages
 
 on:
   push:
     branches: [main]
     paths:
       - docs/privacy.html
+      - docs/support.html
+      - docs/site.css
+      - assets/icon.png
       - .github/workflows/privacy-pages.yml
   workflow_dispatch:
 
@@ -28,11 +31,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Stage only the privacy policy
+      - name: Stage public pages and assets
         run: |
           mkdir "$RUNNER_TEMP/site"
-          git show HEAD:docs/privacy.html > "$RUNNER_TEMP/site/privacy.html"
-          test -s "$RUNNER_TEMP/site/privacy.html"
+          for file in docs/privacy.html docs/support.html docs/site.css assets/icon.png; do
+            test -s "$file"
+            cp "$file" "$RUNNER_TEMP/site/"
+          done
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: ${{ runner.temp }}/site
