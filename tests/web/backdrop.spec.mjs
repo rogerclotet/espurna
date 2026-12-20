@@ -33,10 +33,10 @@ test("tapping the blurred backdrop cancels menus without changing the match", as
   await expect(settings).toBeVisible();
   await tapBackdrop();
   await expect(settings).toBeHidden();
-  await expect(button("Reset life")).toBeVisible();
+  await expect(button("Reset life")).toHaveCount(0);
 
-  await button("Reset life").tap();
-  const confirm = button("Confirm");
+  await button("Home").tap();
+  const confirm = button("Go home");
   await expect(confirm).toBeVisible();
   await tapBackdrop();
   await expect(confirm).toBeHidden();

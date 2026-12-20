@@ -28,8 +28,9 @@ test("damage follows its source, both exits work and the match survives reload",
   await map.click();
   await button("Lime, Close").click();
   await button("Match options").click();
-  await button("Reset life").click();
-  await button("Confirm").click();
+  await button("Home").click();
+  await button("Go home").click();
+  await button("Start match").click();
   await expect(map).toHaveAccessibleName(/Mint 0/);
   await expect(page.getByText("40", { exact: true })).toHaveCount(4);
 });
@@ -75,10 +76,8 @@ test("life and single-source damage warnings clear when corrected", async ({
   );
   await button("Mint, Remove life").click({ delay: 650 });
   await button("Mint, Remove life").click({ delay: 650 });
-  await expect(life.filter({ hasText: /^0$/ })).toHaveCSS(
-    "color",
-    "rgb(136, 30, 34)",
-  );
+  await expect(life.filter({ hasText: /^0$/ })).toHaveCount(0);
+  await expect(map).toHaveCount(0);
   await button("Mint, Add life").click();
   await expect(page.getByText("1", { exact: true })).toHaveCSS(
     "color",

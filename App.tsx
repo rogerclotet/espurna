@@ -44,7 +44,6 @@ import {
   canResume,
   adjustCommander,
   adjustDuel,
-  undo,
   commanderColors,
   commanderSeats,
   newCommander,
@@ -55,7 +54,6 @@ import {
   other,
   outcome,
   record,
-  resetLife,
   rollForStart,
   seatColor,
   saved,
@@ -211,12 +209,6 @@ function Counter() {
         : prev,
     );
   }
-  function undoLast() {
-    feedback(data.haptics);
-    setData((prev) =>
-      prev.match ? { ...prev, match: undo(prev.match) } : prev,
-    );
-  }
   function report(result: Result) {
     setData((prev) =>
       prev.match && "results" in prev.match
@@ -310,12 +302,6 @@ function Counter() {
       t.history
     ) : sheet === "result" ? (
       t.result
-    ) : sheet === "reset" ? (
-      commander ? (
-        t.resetCommander
-      ) : (
-        t.resetAsk
-      )
     ) : sheet === "leave" ? (
       t.leaveAsk
     ) : (
@@ -507,35 +493,11 @@ function Counter() {
                 onPress={() => report(other(zero))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
-              <Action
-                label={t.undo}
-                onPress={() => {
-                  undoLast();
-                  close();
-                }}
-              />
               <Action label={t.resume} onPress={close} />
             </>
           ) : (
             <>
-              <Action
-                primary
-                label={sheet === "leave" ? t.goHome : t.confirm}
-                onPress={() => {
-                  if (sheet === "leave") goHome();
-                  else if (commander) {
-                    setData({
-                      ...data,
-                      match: newCommander(commander.startingLife),
-                    });
-                    close();
-                  } else if (match) {
-                    setBoardRevision((n) => n + 1);
-                    setData({ ...data, match: resetLife(match) });
-                    close();
-                  }
-                }}
-              />
+              <Action primary label={t.goHome} onPress={goHome} />
               <Action label={t.cancel} onPress={close} />
             </>
           )}
@@ -547,14 +509,8 @@ function Counter() {
     <MatchOptions
       language={language}
       closing={closingOptions}
-      canUndo={!!data.match?.history.length}
       onSelect={(option) => {
         if (closingOptions) return;
-        if (option === "undo") {
-          undoLast();
-          close();
-          return;
-        }
         setSheet((current) =>
           current === "options" ? { closingOptionsTo: option } : current,
         );

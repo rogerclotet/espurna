@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 320, height: 640 } });
-test("Duel saves individual changes, undoes a hold and clears history on reset", async ({
+test("Duel groups taps and holds and clears history in a new match", async ({
   page,
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -13,21 +13,21 @@ test("Duel saves individual changes, undoes a hold and clears history on reset",
   await page.reload();
   await button("Match options").click();
   await button("History").click();
-  await expect(page.getByText("19 → 9")).toBeVisible();
-  await expect(page.getByText("20 → 19")).toBeVisible();
+  await expect(page.getByText("↓11")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText("9", { exact: true }),
+  ).toBeVisible();
   await button("Close").click();
   await button("Match options").click();
-  await button("Undo").click();
-  await expect(page.getByText("19", { exact: true })).toBeVisible();
+  await button("Home").click();
+  await button("Go home").click();
+  await button("Start match").click();
   await button("Match options").click();
-  await button("Reset life").click();
-  await button("Confirm").click();
-  await button("Match options").click();
-  await expect(button("Undo")).toBeDisabled();
+  await expect(button("Undo")).toHaveCount(0);
   await button("History").click();
   await expect(page.getByText("No changes yet")).toBeVisible();
 });
-test("Commander ignores drags and undoes linked damage in one step", async ({
+test("Commander ignores drags and groups linked damage with other players", async ({
   page,
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -46,14 +46,17 @@ test("Commander ignores drags and undoes linked damage in one step", async ({
   await expect(page.getByText("+1", { exact: true })).toBeVisible();
   await button("Close").click();
   await expect(page.getByText("-1", { exact: true })).toBeVisible();
+  await button("Mint, Add life").click();
   await button("Match options").click();
   await button("History").click();
-  await expect(page.getByText(/Commander damage · Mint \+1/)).toBeVisible();
-  await button("Close").click();
-  await button("Match options").click();
-  await button("Undo").click();
-  await expect(map).toHaveAccessibleName(/Mint 0/);
-  await expect(page.getByText("40", { exact: true })).toHaveCount(4);
+  await expect(page.getByText("↓1")).toBeVisible();
+  await expect(page.getByText("↑1")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText("39", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText("41", { exact: true }),
+  ).toBeVisible();
 });
 
 test("match controls keep the screen awake and respect the saved haptics toggle", async ({
@@ -112,4 +115,23 @@ test("match controls keep the screen awake and respect the saved haptics toggle"
   await button("Home").click();
   await button("Go home").click();
   await expect.poll(() => page.evaluate(() => window.awake)).toBe(false);
+});
+
+test("a negative Duel portrait can be restored from its skull", async ({
+  page,
+}) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Starting life" }).fill("9");
+  await button("Start match").click();
+  const remove = button(/, Remove life$/).first();
+  const name = (await remove.getAttribute("aria-label")).split(",")[0];
+  await remove.click({ delay: 650 });
+  await expect(button("Undo")).toHaveCount(0);
+  await button("Keep playing").click();
+  await expect(page.getByText("-1", { exact: true })).toHaveCount(0);
+  await expect(button(name + ", Remove life")).toHaveCount(0);
+  await button(name + ", Add life").click({ delay: 650 });
+  await expect(button(name + ", Remove life")).toBeVisible();
+  await expect(page.getByText("9", { exact: true })).toHaveCount(2);
 });
