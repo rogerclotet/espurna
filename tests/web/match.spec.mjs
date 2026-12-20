@@ -53,3 +53,23 @@ test("the board ignores edge touches and drags but keeps taps and holds", async 
   await page.mouse.click(65, 200, { delay: 650 });
   await expect(page.getByText("30", { exact: true })).toBeVisible();
 });
+
+test("returning home preserves a duel until it finishes", async ({ page }) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await button("Start match").click();
+  await button(/, Remove life$/).first().click();
+  await button("Match options").click();
+  await button("Home").click();
+  await button("Go home").click();
+  await expect(button("Continue match")).toBeVisible();
+  await page.reload();
+  await button("Continue match").click();
+  await expect(page.getByText("19", { exact: true })).toBeVisible();
+  await button("Match options").click();
+  await button("Result").click();
+  await button("Draw").click();
+  await button("Go home").click();
+  await expect(button("Start match")).toBeVisible();
+  await expect(button("Continue match")).toHaveCount(0);
+});

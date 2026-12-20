@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, Spark, boardBlack, ink } from "./art";
 import {
+  commanderAlive,
   commanderColors,
   type CommanderMatch,
   type CommanderSeat,
@@ -86,7 +87,7 @@ export function CommanderBoard({
           const value = editing ? game.damage[target][seat] : game.life[seat];
           const lethal = editing
             ? value >= 21
-            : value <= 0 || game.damage[seat].some((d) => d >= 21);
+            : !commanderAlive(game, seat);
           const size = Math.min(
             150,
             width * 0.32,

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  canResume,
   newCommander,
   adjustDuel,
   undo,
@@ -124,4 +125,20 @@ test("rapid taps and holds undo individually and game boundaries clear history",
   const restored = saved.parse({ language: "en", match: legacy, settings });
   assert.deepEqual(restored.match.history, []);
   assert.equal(restored.haptics, true);
+});
+
+test("only unfinished games with multiple survivors can resume", () => {
+  const duel = newMatch({ life: 20, bestOf: 1 });
+  assert.equal(canResume(duel), true);
+  assert.equal(canResume(record(duel, 0)), false);
+  assert.equal(canResume({ ...duel, life: [20, 0] }), false);
+
+  const game = newCommander(40);
+  game.life = [0, -1, 19, 40];
+  game.damage[2][3] = 20;
+  assert.equal(canResume(game), true);
+  assert.equal(canResume({ ...game, winner: 0 }), false);
+  assert.equal(canResume({ ...game, winner: "draw" }), false);
+  game.damage[2][3] = 21;
+  assert.equal(canResume(game), false);
 });

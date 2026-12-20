@@ -75,6 +75,21 @@ export function newCommander(startingLife: number): CommanderMatch {
 
 export const appearances = ["system", "light", "dark"] as const;
 export const diceModes = ["d20", "1d6", "2d6"] as const;
+const game = z.union([commanderMatch, match]);
+
+export function commanderAlive(game: CommanderMatch, seat: CommanderSeat) {
+  return game.life[seat] > 0 && game.damage[seat].every((d) => d < 21);
+}
+
+export function canResume(game: Match | CommanderMatch) {
+  if ("results" in game)
+    return outcome(game) === undefined && game.life.every((life) => life > 0);
+  return (
+    game.winner === undefined &&
+    commanderSeats.filter((seat) => commanderAlive(game, seat)).length > 1
+  );
+}
+
 export const saved = z.object({
   settings,
   haptics: z.boolean().default(true),
@@ -83,7 +98,8 @@ export const saved = z.object({
   language: z.enum(["ca", "es", "en"]),
   mode: z.enum(["duel", "commander"]).default("duel"),
   commanderLife: settings.shape.life.default(40),
-  match: z.union([commanderMatch, match]).nullable(),
+  match: game.nullable(),
+  paused: game.optional(),
 });
 export type Saved = z.infer<typeof saved>;
 export type Settings = Saved["settings"];

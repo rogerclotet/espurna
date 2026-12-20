@@ -22,6 +22,7 @@ type Props = {
   selectCommander: (enabled: boolean) => void;
   settings: Settings;
   change: (s: Settings) => void;
+  resume?: () => void;
   start: () => void;
   startWithDice: () => void;
   openSettings: () => void;
@@ -32,6 +33,7 @@ export function Home({
   commander,
   selectCommander,
   change,
+  resume,
   start,
   startWithDice,
   openSettings,
@@ -201,6 +203,15 @@ export function Home({
           </View>
         </View>
 
+        {resume && (
+          <Button
+            onPress={resume}
+            glass="regular"
+            style={[ui.action, { backgroundColor: theme.panel, marginBottom: 12, minHeight: 56 }]}
+          >
+            <Text style={[ui.label, { color: theme.primary }]}>{t.continueMatch}</Text>
+          </Button>
+        )}
         <Button
           onPress={start}
           disabled={!valid}
