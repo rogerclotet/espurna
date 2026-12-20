@@ -16,12 +16,13 @@ def required_env(name)
 end
 
 def verify_ipa
-  analyser = FastlaneCore::IpaFileAnalyser
-  actual = [
-    analyser.fetch_app_identifier(IPA),
-    analyser.fetch_app_version(IPA),
-    analyser.fetch_app_build(IPA)
-  ]
+  info = FastlaneCore::IpaFileAnalyser.fetch_info_plist_file(IPA)
+  UI.user_error!("Missing app Info.plist in IPA") unless info
+  sdk = info["DTSDKName"]
+  unless sdk.to_s[/\Aiphoneos(\d+)(?:\.\d+)*\z/, 1].to_i >= 27
+    UI.user_error!("Expected an IPA built with iOS SDK 27 or later, found #{sdk.inspect}")
+  end
+  actual = info.values_at("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion")
   UI.user_error!("Unexpected IPA identifier, version or build number: #{actual.join(' / ')}") unless
     actual == [BUNDLE_ID, VERSION, BUILD_NUMBER]
 end

@@ -20,13 +20,12 @@ concurrency:
 jobs:
   build:
     if: github.event_name == 'release' || github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: app-store
     outputs:
       track: ${{ steps.target.outputs.track }}
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       FASTLANE_OPT_OUT_USAGE: '1'
     steps:
@@ -34,6 +33,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Show selected Xcode and iOS SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
       - id: target
         env:
           IOS_RELEASE_TRACK: ${{ vars.IOS_RELEASE_TRACK }}
@@ -72,7 +75,7 @@ jobs:
   submit:
     if: github.event_name == 'release'
     needs: build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: app-store-${{ needs.build.outputs.track }}
     env:
