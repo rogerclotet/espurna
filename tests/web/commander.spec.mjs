@@ -79,3 +79,15 @@ test("life and single-source damage warnings clear when corrected", async ({
     "rgb(32, 39, 31)",
   );
 });
+
+test("life controls reach both ends of a portrait phone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: /Commander/ }).click();
+  await page.getByRole("button", { name: "Start match" }).click();
+  const totals = page.getByText("40", { exact: true });
+  await expect(totals).toHaveCount(4);
+  await page.mouse.click(100, 12);
+  await expect(totals).toHaveCount(3);
+  await page.mouse.click(100, 832);
+  await expect(totals).toHaveCount(2);
+});

@@ -116,7 +116,7 @@ export function RecentChange({
           fontVariant: ["tabular-nums"],
         },
         compact
-          ? { right: "21%", fontSize: 20 }
+          ? { right: "4%", fontSize: 20 }
           : { top: "100%", width: "100%", fontSize: 26 },
       ]}
     >
