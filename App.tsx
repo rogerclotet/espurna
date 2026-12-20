@@ -32,6 +32,7 @@ import { DMSans_700Bold as DMSansBold } from "@expo-google-fonts/dm-sans/700Bold
 import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Home } from "./src/Home";
+import type { StatusControls } from "./src/PlayerStatus";
 import { CommanderBoard } from "./src/CommanderBoard";
 import { Board, boardSeatOrder } from "./src/Board";
 import { DiceOverlay } from "./src/DiceOverlay";
@@ -43,6 +44,8 @@ import { languages, strings } from "./src/strings";
 import {
   canResume,
   adjustCommander,
+  adjustStatus,
+  poisonLimit,
   adjustDuel,
   commanderColors,
   commanderSeats,
@@ -67,17 +70,18 @@ import {
 
 import { Theme, light, dark, playerTextOnLight } from "./src/theme";
 
-type MatchSheet = MatchOption | { roll: DiceRoll };
+type MatchSheet = MatchOption | { roll: DiceRoll; showHelp: boolean };
 type Sheet =
   | "options"
   | MatchSheet
-  | { zero: Seat }
+  | { loser: Seat; reason: "zero" | "poisoned" }
   | { closingOptionsTo: MatchSheet | null }
   | null;
 const key = "espurna.duel.v1";
 function initial(): Saved {
   const code = getLocales()[0]?.languageCode;
   return {
+    helpSeen: [],
     haptics: true,
     mode: "duel",
     commanderLife: 40,
@@ -127,7 +131,8 @@ function Counter() {
         if (!active) return;
         if (raw) {
           const restored = saved.parse(JSON.parse(raw));
-          if (restored.match && !canResume(restored.match)) restored.match = null;
+          if (restored.match && !canResume(restored.match))
+            restored.match = null;
           setData(restored);
         }
         setReady(true);
@@ -153,6 +158,7 @@ function Counter() {
   const match = data.match && "results" in data.match ? data.match : null;
   const isCommander = data.mode === "commander";
   const [target, setTarget] = useState<CommanderSeat | null>(null);
+  const [statusSeat, setStatusSeat] = useState<CommanderSeat | null>(null);
   const rollDice = () => rollForStart({ dice, count: isCommander ? 4 : 2 });
   const system = useColorScheme();
   const theme =
@@ -167,6 +173,13 @@ function Counter() {
   const inlineDialog = Platform.OS !== "web";
   const close = useCallback(() => {
     setSheet((current) => {
+      if (
+        current &&
+        typeof current === "object" &&
+        "roll" in current &&
+        current.showHelp
+      )
+        return "help";
       if (current === "options") return { closingOptionsTo: null };
       if (
         current &&
@@ -189,18 +202,48 @@ function Counter() {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (target !== null) setTarget(null);
+        if (statusSeat !== null && !dialogOpen) setStatusSeat(null);
+        else if (target !== null) setTarget(null);
         else if (!dialogOpen) setSheet("leave");
         else if (finish === undefined) close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [playing, dialogOpen, finish, close, target]);
+  }, [playing, dialogOpen, finish, close, target, statusSeat]);
+  const statusControls: StatusControls = {
+    editing: statusSeat,
+    select: setStatusSeat,
+    adjust(seat, counter, direction) {
+      if (!data.match || finish !== undefined) return;
+      if (
+        match &&
+        (seat === 0 || seat === 1) &&
+        counter === "poison" &&
+        direction === 1 &&
+        match.status[seat].poison === poisonLimit - 1
+      ) {
+        setSheet({ loser: seat, reason: "poisoned" });
+      }
+      feedback(data.haptics, false);
+      setData((prev) =>
+        prev.match
+          ? {
+              ...prev,
+              match: adjustStatus(prev.match, seat, counter, direction),
+            }
+          : prev,
+      );
+    },
+  };
+  function openOptions() {
+    setStatusSeat(null);
+    setSheet("options");
+  }
   function adjust(seat: Seat, delta: number) {
     if (!match || finish !== undefined) return;
     if (match.life[seat] > 0 && match.life[seat] + delta <= 0)
-      setSheet({ zero: seat });
+      setSheet({ loser: seat, reason: "zero" });
     feedback(data.haptics, Math.abs(delta) > 1);
     const at = Date.now();
     setData((prev) =>
@@ -210,6 +253,7 @@ function Counter() {
     );
   }
   function report(result: Result) {
+    setStatusSeat(null);
     setData((prev) =>
       prev.match && "results" in prev.match
         ? { ...prev, match: record(prev.match, result) }
@@ -219,15 +263,18 @@ function Counter() {
   }
   function start(roll: DiceRoll | null) {
     Keyboard.dismiss();
+    setStatusSeat(null);
+    const showHelp = !data.helpSeen.includes(data.mode);
     setBoardRevision((n) => n + 1);
     setData({
       ...data,
+      helpSeen: showHelp ? [...data.helpSeen, data.mode] : data.helpSeen,
       paused: undefined,
       match: isCommander
         ? newCommander(data.commanderLife)
         : newMatch(settings),
     });
-    setSheet(roll ? { roll } : null);
+    setSheet(roll ? { roll, showHelp } : showHelp ? "help" : null);
   }
   function resume() {
     const game = data.paused;
@@ -251,10 +298,8 @@ function Counter() {
     });
     close();
   }
-  const zero =
-    sheet && typeof sheet === "object" && "zero" in sheet
-      ? sheet.zero
-      : undefined;
+  const loss =
+    sheet && typeof sheet === "object" && "loser" in sheet ? sheet : undefined;
   const roll =
     sheet && typeof sheet === "object" && "roll" in sheet ? sheet.roll : null;
   function playerName(game: Match, seat: Seat) {
@@ -292,12 +337,14 @@ function Counter() {
   const title =
     finish !== undefined ? (
       t.finished
-    ) : zero !== undefined && match ? (
+    ) : loss && match ? (
       <>
-        {playerName(match, zero)} {t.zero}
+        {playerName(match, loss.loser)} {t[loss.reason]}
       </>
     ) : sheet === "preferences" ? (
       t.settings
+    ) : sheet === "help" ? (
+      t.guide
     ) : sheet === "history" ? (
       t.history
     ) : sheet === "result" ? (
@@ -407,6 +454,70 @@ function Counter() {
               <Action primary label={t.rematch} onPress={() => start(null)} />
               <Action label={t.goHome} onPress={goHome} />
             </>
+          ) : sheet === "help" ? (
+            <>
+              {(
+                [
+                  "swipe",
+                  "life",
+                  ...(commander ? ["damage" as const] : []),
+                  "menu",
+                ] as const
+              ).map((item) => (
+                <View
+                  key={item}
+                  style={{
+                    ...ui.row,
+                    alignItems: "flex-start",
+                    gap: 14,
+                    paddingBottom: 8,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor:
+                        item === "swipe" ? theme.selected : theme.panel,
+                    }}
+                  >
+                    <Icon
+                      name={
+                        (
+                          {
+                            swipe: "swipe",
+                            life: "plus",
+                            damage: "crown",
+                            menu: "help",
+                          } as const
+                        )[item]
+                      }
+                      color={theme.text}
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={[ui.label, { color: theme.text }]}>
+                      {t.tips[item].title}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: font,
+                        fontSize: 15,
+                        lineHeight: 21,
+                        color: theme.muted,
+                      }}
+                    >
+                      {t.tips[item].body}
+                      {item === "swipe" && commander ? " " + t.taxes : ""}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+              <Action primary label={t.gotIt} onPress={close} />
+            </>
           ) : sheet === "history" && data.match ? (
             <History game={data.match} language={language} />
           ) : sheet === "preferences" ? (
@@ -485,12 +596,14 @@ function Counter() {
                 onPress={() => report(r)}
               />
             ))
-          ) : zero !== undefined && match ? (
+          ) : loss && match ? (
             <>
               <Action
                 primary
-                label={t.colors[seatColor(match, other(zero))] + " " + t.wins}
-                onPress={() => report(other(zero))}
+                label={
+                  t.colors[seatColor(match, other(loss.loser))] + " " + t.wins
+                }
+                onPress={() => report(other(loss.loser))}
               />
               <Action label={t.result} onPress={() => setSheet("result")} />
               <Action label={t.resume} onPress={close} />
@@ -562,8 +675,12 @@ function Counter() {
               game={commander}
               language={language}
               target={target}
-              select={setTarget}
-              menu={() => setSheet("options")}
+              select={(seat) => {
+                setStatusSeat(null);
+                setTarget(seat);
+              }}
+              status={statusControls}
+              menu={openOptions}
               adjust={(seat, delta, source) => {
                 if (
                   source !== undefined &&
@@ -595,7 +712,8 @@ function Counter() {
               match={match}
               language={language}
               adjust={adjust}
-              menu={() => setSheet("options")}
+              status={statusControls}
+              menu={openOptions}
             />
           ) : (
             <Home
@@ -615,7 +733,9 @@ function Counter() {
                     : { ...prev, settings },
                 )
               }
-              resume={data.paused && canResume(data.paused) ? resume : undefined}
+              resume={
+                data.paused && canResume(data.paused) ? resume : undefined
+              }
               start={() => start(null)}
               startWithDice={() => start(rollDice())}
               openSettings={() => {

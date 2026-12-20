@@ -21,6 +21,7 @@ const actions = [
   { sheet: "result", label: "gameResult", icon: "trophy" },
   { sheet: "history", label: "history", icon: "history" },
   { sheet: "leave", label: "home", icon: "home" },
+  { sheet: "help", label: "help", icon: "help" },
   { sheet: "preferences", label: "settings", icon: "settings" },
 ] as const satisfies readonly {
   sheet: string;

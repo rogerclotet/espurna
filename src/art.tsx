@@ -36,6 +36,9 @@ export function Spark({
 }
 
 const paths = {
+  poison: "M9 3h6M10 3v6L4 18q-1 3 2 3h12q3 0 2-3l-6-9V3M7 14h10",
+  help: "M9 8a3 3 0 1 1 5 2.2Q12 11.5 12 14m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
+  swipe: "M12 20V4m-6 6 6-6 6 6",
   arrow: "M4 12h15m-7-7 7 7-7 7",
   plus: "M5 12h14M12 5v14",
   minus: "M5 12h14",

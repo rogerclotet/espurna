@@ -4,6 +4,8 @@ import {
   canResume,
   newCommander,
   adjustDuel,
+  adjustStatus,
+  commanderAlive,
   historyRows,
   resetLife,
   adjustCommander,
@@ -152,4 +154,33 @@ test("history groups across players until five seconds of inactivity", () => {
       2: { life: 36, delta: -4 },
     } },
   ]);
+});
+
+test("poison changes survival without changing life, damage or history", () => {
+  let game = newCommander(40);
+  game.life = [40, 0, 40, 0];
+  const start = game;
+  for (let i = 0; i < 10; i++) game = adjustStatus(game, 2, "poison", 1);
+  assert.equal(commanderAlive(game, 2), false);
+  assert.equal(canResume(game), false);
+  assert.equal(game.life, start.life);
+  assert.equal(game.history, start.history);
+  assert.equal(game.damage, start.damage);
+  assert.equal(start.status[2].poison, 0);
+  assert.equal(canResume(adjustStatus(game, 2, "poison", -1)), true);
+});
+
+test("legacy saves initialize counters and duel games clear poison", () => {
+  const settings = { bestOf: 3, life: 20 };
+  const { status, ...legacy } = newMatch(settings);
+  const { status: commanderStatus, ...paused } = newCommander(40);
+  const restored = saved.parse({ settings, language: "en", match: legacy, paused });
+  assert.deepEqual(restored.match.status, status);
+  assert.deepEqual(restored.paused.status, commanderStatus);
+  let game = restored.match;
+  assert.equal(adjustStatus(game, 0, "tax", 1), game);
+  assert.equal(adjustStatus(game, 1, "poison", -1), game);
+  for (let i = 0; i < 10; i++) game = adjustStatus(game, 1, "poison", 1);
+  assert.equal(canResume(game), false);
+  assert.deepEqual(record(game, 0).status, status);
 });

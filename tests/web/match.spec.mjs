@@ -7,6 +7,7 @@ test("reopening the app restores the score and life totals of an active match", 
   await page.getByRole("button", { name: /Best of 3/ }).click();
   await page.getByRole("textbox", { name: "Starting life" }).fill("37");
   await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
 
   const lifeControls = page.getByRole("button", { name: /, Remove life$/ });
   const removeLife = lifeControls.first();
@@ -37,6 +38,7 @@ test("the board ignores edge touches and drags but keeps taps and holds", async 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/");
   await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   const life = page.getByText("20", { exact: true });
   await expect(life).toHaveCount(2);
   for (const y of [200, 600]) {
@@ -58,6 +60,7 @@ test("returning home preserves a duel until it finishes", async ({ page }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await button("Start match").click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await button(/, Remove life$/).first().click();
   await button("Match options").click();
   await button("Home").click();

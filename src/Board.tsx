@@ -1,20 +1,22 @@
+import { StatusButton, SwipeZone, type StatusControls } from "./PlayerStatus";
 import { CounterButton, RecentChange, Skull } from "./CounterControls";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Spark, boardBlack, ink } from "./art";
 import { Button, display, ui } from "./ui";
-import { seatColor, score, type Match, type Seat } from "./match";
+import { poisonLimit, seatColor, score, type Match, type Seat } from "./match";
 import { strings, type Language } from "./strings";
 
 export const boardSeatOrder = [1, 0] as const;
 
 type Props = {
+  status: StatusControls;
   match: Match;
   language: Language;
   adjust: (seat: Seat, delta: number) => void;
   menu: () => void;
 };
-export function Board({ match, language, adjust, menu }: Props) {
+export function Board({ match, language, adjust, menu, status }: Props) {
   const t = strings[language];
   const { width, height } = useWindowDimensions();
   const numberSize = Math.min(width * 0.32, height * 0.21, 200);
@@ -27,6 +29,7 @@ export function Board({ match, language, adjust, menu }: Props) {
           match={match}
           language={language}
           adjust={adjust}
+          status={status}
           numberSize={numberSize}
         />
       ))}
@@ -62,17 +65,31 @@ function PlayerZone({
   match,
   language,
   adjust,
+  status,
   numberSize,
 }: Omit<Props, "menu"> & { seat: Seat; numberSize: number }) {
   const t = strings[language];
   const insets = useSafeAreaInsets();
   const color = seatColor(match, seat);
   const out = match.life[seat] <= 0;
+  const player = match.status[seat];
+  const poisoned = player.poison >= poisonLimit;
+  const props = {
+    controls: status,
+    seat,
+    name: t.colors[color],
+    language,
+    player,
+  };
   const wins = score(match, seat);
   return (
-    <View
+    <SwipeZone
+      editor={props}
+      color={color}
+      direction={seat === 1 ? "down" : "up"}
       style={[
         styles.zone,
+        poisoned && { borderWidth: 4, borderColor: "#881E22" },
         {
           backgroundColor: out ? "#B8B8B4" : color,
           transform: [{ rotate: seat === 1 ? "180deg" : "0deg" }],
@@ -144,6 +161,15 @@ function PlayerZone({
           </View>
         </>
       )}
+      <View
+        style={{
+          position: "absolute",
+          bottom: 12 + (seat === 1 ? insets.top : insets.bottom),
+          right: 24,
+        }}
+      >
+        <StatusButton {...props} />
+      </View>
       {match.settings.bestOf === 3 && (
         <Text
           pointerEvents="none"
@@ -153,7 +179,7 @@ function PlayerZone({
           {wins}
         </Text>
       )}
-    </View>
+    </SwipeZone>
   );
 }
 

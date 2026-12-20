@@ -67,12 +67,13 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   await page.getByText(t.tapToContinue, { exact: true }).first().waitFor();
   await snap("03-dice");
   await page.mouse.click(10, 10);
+  await button(t.gotIt).click();
   const remove = page.getByRole("button", { name: new RegExp(t.dec + "$") }).first();
   for (let i = 0; i < 3; i++) await remove.click();
   await page.getByText("17", { exact: true }).waitFor();
   await snap("01-duel");
   await button(t.options).click();
-  await button(t.rollDice).waitFor();
+  await button(t.help).waitFor();
   await snap("04-options");
   await page.close();
 }
