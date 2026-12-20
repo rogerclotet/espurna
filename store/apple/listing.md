@@ -2,11 +2,11 @@
 
 Use the numbered PNGs in each language folder. Lead with Commander, then 1v1, history, match options and setup.
 
-| Localization | Large iPhone · 1320 × 2868 | 13-inch iPad · 2064 × 2752 |
-| --- | --- | --- |
-| Català | [iPhone](ca/iphone) | [iPad](ca/ipad) |
-| English (US) | [iPhone](en-US/iphone) | [iPad](en-US/ipad) |
-| Español (España) | [iPhone](es-ES/iphone) | [iPad](es-ES/ipad) |
+| Localization | Large iPhone · 1320 × 2868 | Medium iPhone · 1206 × 2622 | 13-inch iPad · 2064 × 2752 |
+| --- | --- | --- | --- |
+| Català | [Large](ca/iphone) | [Medium](ca/iphone-medium) | [iPad](ca/ipad) |
+| English (US) | [Large](en-US/iphone) | [Medium](en-US/iphone-medium) | [iPad](en-US/ipad) |
+| Español (España) | [Large](es-ES/iphone) | [Medium](es-ES/iphone-medium) | [iPad](es-ES/ipad) |
 
 The build includes the [1024 × 1024 icon](../../assets/icon.png). Check name availability, [support URL](https://rogerclotet.github.io/espurna/support.html), copyright, category (suggested Utilities), age rating, territories and [privacy policy](https://rogerclotet.github.io/espurna/privacy.html) before submitting. Verify privacy and export compliance against the shipping binary.
 

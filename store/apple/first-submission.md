@@ -18,7 +18,15 @@ Continue in [App Store Connect](https://appstoreconnect.apple.com/apps) under Ap
 
 ## 9. Add screenshots
 
-In App Previews and Screenshots, select the matching language folder (ca, en-US or es-ES). Upload the iphone images for large iPhones and the ipad images for 13-inch iPads. Replace any older images. Check the order in both tabs for all three languages.
+In App Previews and Screenshots, select the language folder (`ca`, `en-US` or `es-ES`). Match the selected display label to the folder before dragging in the PNGs. The filenames repeat across sizes.
+
+| App Store Connect display | Folder | Portrait pixels |
+| --- | --- | --- |
+| iPhone with Dynamic Island (medium display) | `iphone-medium` | 1206 × 2622 |
+| iPhone with Dynamic Island (large display) | `iphone` | 1320 × 2868 |
+| iPad 13-inch display | `ipad` | 2064 × 2752 |
+
+If only the medium iPhone tab is visible, use [View All Sizes in Media Manager](https://developer.apple.com/help/app-store-connect/manage-app-information/upload-app-previews-and-screenshots/) to find the large display. Supply the large set as well if required. Check the order for each display and language.
 
 1. Commander for four players
 2. Duel for 1v1

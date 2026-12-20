@@ -7,6 +7,7 @@ class StoreAssetsTest(unittest.TestCase):
     def test_localized_screenshot_sets(self):
         sizes = {
             ("apple", "iphone"): (1320, 2868),
+            ("apple", "iphone-medium"): (1206, 2622),
             ("apple", "ipad"): (2064, 2752),
             ("play", "phone"): (1080, 2160),
             ("play", "tablet-7"): (1200, 1920),

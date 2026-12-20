@@ -41,4 +41,5 @@ capture() {
   simulator=""
 }
 capture iphone iPhone-17-Pro-Max 1320x2868
+capture iphone-medium iPhone-17-Pro 1206x2622
 capture ipad iPad-Pro-13-inch-M5-12GB 2064x2752
