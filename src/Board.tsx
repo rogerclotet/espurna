@@ -1,4 +1,4 @@
-import { CounterButton, RecentChange } from "./CounterControls";
+import { CounterButton, RecentChange, Skull } from "./CounterControls";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Spark, boardBlack, ink } from "./art";
@@ -67,72 +67,83 @@ function PlayerZone({
   const t = strings[language];
   const insets = useSafeAreaInsets();
   const color = seatColor(match, seat);
+  const out = match.life[seat] <= 0;
   const wins = score(match, seat);
   return (
     <View
       style={[
         styles.zone,
         {
-          backgroundColor: color,
+          backgroundColor: out ? "#B8B8B4" : color,
           transform: [{ rotate: seat === 1 ? "180deg" : "0deg" }],
         },
       ]}
     >
-      {/* Keep both system gesture edges outside the tap and hold targets. */}
-      <View
-        style={{
-          ...StyleSheet.absoluteFill,
-          // The top player's zone is rotated, so both outer edges are local bottoms.
-          bottom: seat === 1 ? insets.top : insets.bottom,
-          left: 28,
-          right: 28,
-          flexDirection: "row",
-        }}
-      >
-        {([-1, 1] as const).map((step) => (
-          <CounterButton
-            key={step}
-            step={step}
-            label={t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)}
-            hint={step > 0 ? t.holdAdd : t.holdRemove}
-            adjust={(delta) => adjust(seat, delta)}
-          />
-        ))}
-      </View>
-      <View
-        pointerEvents="none"
-        style={{
-          ...ui.between,
-          width: "96%",
-          maxWidth: 620,
-          justifyContent: "center",
-          gap: 0,
-        }}
-      >
-        <View style={styles.sign}>
-          <Icon name="minus" size={34} />
-        </View>
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          accessibilityLiveRegion="polite"
-          style={{
-            width: "48%",
-            textAlign: "center",
-            fontFamily: display,
-            fontSize: numberSize,
-            lineHeight: numberSize * 1.25,
-            color: ink,
-            fontVariant: ["tabular-nums"],
-          }}
-        >
-          {match.life[seat]}
-        </Text>
-        <View style={styles.sign}>
-          <Icon name="plus" size={34} />
-        </View>
-        <RecentChange history={match.history} target={seat} />
-      </View>
+      {out ? (
+        <Skull
+          label={t.colors[color] + ", " + t.inc}
+          size={numberSize * 0.72}
+          restore={(amount) => adjust(seat, amount)}
+        />
+      ) : (
+        <>
+          {/* Keep both system gesture edges outside the tap and hold targets. */}
+          <View
+            style={{
+              ...StyleSheet.absoluteFill,
+              // The top player's zone is rotated, so both outer edges are local bottoms.
+              bottom: seat === 1 ? insets.top : insets.bottom,
+              left: 28,
+              right: 28,
+              flexDirection: "row",
+            }}
+          >
+            {([-1, 1] as const).map((step) => (
+              <CounterButton
+                key={step}
+                step={step}
+                label={t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)}
+                hint={step > 0 ? t.holdAdd : t.holdRemove}
+                adjust={(delta) => adjust(seat, delta)}
+              />
+            ))}
+          </View>
+          <View
+            pointerEvents="none"
+            style={{
+              ...ui.between,
+              width: "96%",
+              maxWidth: 620,
+              justifyContent: "center",
+              gap: 0,
+            }}
+          >
+            <View style={styles.sign}>
+              <Icon name="minus" size={34} />
+            </View>
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              accessibilityLiveRegion="polite"
+              style={{
+                width: "48%",
+                textAlign: "center",
+                fontFamily: display,
+                fontSize: numberSize,
+                lineHeight: numberSize * 1.25,
+                color: ink,
+                fontVariant: ["tabular-nums"],
+              }}
+            >
+              {match.life[seat]}
+            </Text>
+            <View style={styles.sign}>
+              <Icon name="plus" size={34} />
+            </View>
+            <RecentChange history={match.history} target={seat} />
+          </View>
+        </>
+      )}
       {match.settings.bestOf === 3 && (
         <Text
           pointerEvents="none"

@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Text } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Button, display } from "./ui";
-import { ink } from "./art";
-import type { Change, CommanderSeat } from "./match";
+import { Icon, ink } from "./art";
+import {
+  changeWindowMs,
+  lifeDelta,
+  type Change,
+  type CommanderSeat,
+} from "./match";
 
 export function feedback(enabled: boolean, strong = false) {
   if (!enabled) return;
@@ -82,24 +87,22 @@ export function RecentChange({
   let previous = Date.now();
   for (let i = history.length - 1; i >= 0; i--) {
     const item = history[i];
-    if (previous - item.at >= 5000) break;
+    if (previous - item.at >= changeWindowMs) break;
     if (
-      item.target !== target ||
-      (source !== undefined && source !== item.source)
+      source !== undefined &&
+      (item.target !== target || source !== item.source)
     )
       continue;
     latest ||= item.at;
     previous = item.at;
-    total +=
-      source === undefined && item.source !== undefined
-        ? -item.delta
-        : item.delta;
+    if (item.target === target)
+      total += source === undefined ? lifeDelta(item) : item.delta;
   }
   useEffect(() => {
     if (!latest) return;
     const timer = setTimeout(
       () => refresh((n) => n + 1),
-      Math.max(0, latest + 5001 - Date.now()),
+      Math.max(0, latest + changeWindowMs + 1 - Date.now()),
     );
     return () => clearTimeout(timer);
   }, [latest]);
@@ -122,5 +125,28 @@ export function RecentChange({
     >
       {signed(total)}
     </Text>
+  );
+}
+
+export function Skull({
+  label,
+  size,
+  restore,
+  close,
+}: {
+  label: string;
+  size: number;
+  restore: (amount: number) => void;
+  close?: () => void;
+}) {
+  return (
+    <Button
+      accessibilityLabel={label}
+      onPress={close ?? (() => restore(1))}
+      onLongPress={close ? undefined : () => restore(10)}
+      style={{ padding: 8 }}
+    >
+      <Icon name="skull" size={size} />
+    </Button>
   );
 }

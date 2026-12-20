@@ -14,7 +14,7 @@ Poseu el mòbil o la tauleta al centre de la taula. Cada jugador veu les seves v
 
 Trieu les vides inicials i jugueu una partida o un duel al millor de tres. Per decidir qui comença, tireu un dau de vint cares o bé un o dos daus de sis cares. Si empateu, Espurna torna a tirar els daus.
 
-Toqueu l’espurna central per anotar una victòria o un empat, restablir les vides o tornar a tirar els daus. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
+Toqueu l’espurna central per anotar una victòria o un empat, consultar l’historial o tornar a la pantalla inicial. Quan algú arriba a zero, podeu confirmar el resultat o continuar jugant.
 
 Espurna desa la partida al dispositiu perquè la pugueu reprendre. Jugueu sense connexió en català, castellà o anglès, amb el tema clar o fosc. Sense comptes ni anuncis.
 
@@ -32,7 +32,7 @@ Put your phone or tablet in the middle of the table. Each player sees their own 
 
 Choose your starting life and play a single game or a best-of-three match. Roll a D20, one six-sided die or two six-sided dice to decide who goes first. Espurna rerolls ties for you.
 
-Tap the spark in the center to record a win or a draw, reset life totals or roll again. When a player reaches zero, you can confirm the result or keep playing.
+Tap the spark in the center to record a win or a draw, view history or return home. When a player reaches zero, you can confirm the result or keep playing.
 
 Espurna saves your match on the device so you can pick up where you left off. Play offline in English, Catalan or Spanish, with light and dark themes. No account or ads.
 
@@ -50,7 +50,7 @@ Colocad el móvil o la tableta en el centro de la mesa. Cada jugador ve sus vida
 
 Elegid las vidas iniciales y jugad una partida o un duelo al mejor de tres. Para decidir quién empieza, tirad un dado de veinte caras o uno o dos dados de seis caras. Si empatáis, Espurna vuelve a tirar los dados.
 
-Tocad la chispa central para registrar una victoria o un empate, restablecer las vidas o volver a tirar los dados. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
+Tocad la chispa central para registrar una victoria o un empate, consultar el historial o volver a la pantalla de inicio. Cuando alguien llega a cero, podéis confirmar el resultado o seguir jugando.
 
 Espurna guarda la partida en el dispositivo para que podáis retomarla. Jugad sin conexión en español, catalán o inglés, con el tema claro u oscuro. Sin cuentas ni anuncios.
 

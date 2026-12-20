@@ -4,7 +4,7 @@ import {
   canResume,
   newCommander,
   adjustDuel,
-  undo,
+  historyRows,
   resetLife,
   adjustCommander,
   newMatch,
@@ -82,7 +82,7 @@ test("a saved match with an unknown palette is rejected", () => {
   );
 });
 
-test("commander damage is directional and undo restores only applied damage", () => {
+test("commander damage is directional and corrections are capped at applied damage", () => {
   const start = newCommander(40);
   const hit = adjustCommander(start, 0, 21, 2);
   const second = adjustCommander(hit, 0, 4, 3);
@@ -93,9 +93,7 @@ test("commander damage is directional and undo restores only applied damage", ()
   assert.deepEqual(corrected.life, hit.life);
   assert.deepEqual(corrected.damage, hit.damage);
   assert.equal(corrected.history.at(-1).delta, -4);
-  assert.deepEqual(undo(corrected), second);
-  assert.deepEqual(undo(second), hit);
-  assert.deepEqual(undo(hit), start);
+  assert.deepEqual(historyRows(corrected.history)[0].changes[0], { life: 19, delta: -21 });
   assert.equal(adjustCommander(start, 0, -1, 2), start);
   assert.equal(adjustCommander(start, 1, 7, 1), start);
   assert.deepEqual(adjustCommander(start, 0, -40).damage, start.damage);
@@ -111,14 +109,12 @@ test("four-player dice reroll tied leaders but allow ties below first", () => {
   assert.deepEqual(roll.players, [[3], [3], [4], [5]]);
 });
 
-test("rapid taps and holds undo individually and game boundaries clear history", () => {
+test("rapid taps and holds group together and game boundaries clear history", () => {
   const settings = { life: 20, bestOf: 3 };
   const start = newMatch(settings);
   const tap = adjustDuel(start, 0, -1, 100);
   const hold = adjustDuel(tap, 0, 10, 100);
-  assert.deepEqual(undo(hold), tap);
-  assert.deepEqual(undo(tap), start);
-  assert.equal(undo(start), start);
+  assert.deepEqual(historyRows(hold.history)[0].changes[0], { life: 29, delta: 9 });
   assert.deepEqual(resetLife(hold), start);
   assert.deepEqual(record(hold, 0).history, []);
   const { history, ...legacy } = hold;
@@ -141,4 +137,19 @@ test("only unfinished games with multiple survivors can resume", () => {
   assert.equal(canResume({ ...game, winner: "draw" }), false);
   game.damage[2][3] = 21;
   assert.equal(canResume(game), false);
+});
+
+test("history groups across players until five seconds of inactivity", () => {
+  let game = adjustCommander(newCommander(40), 0, -10, undefined, 100);
+  game = adjustCommander(game, 1, 3, undefined, 4099);
+  game = adjustCommander(game, 2, 4, 1, 8099);
+  game = adjustCommander(game, 0, 1, undefined, 13099);
+  assert.deepEqual(historyRows(game.history), [
+    { at: 13099, changes: { 0: { life: 31, delta: 1 } } },
+    { at: 8099, changes: {
+      0: { life: 30, delta: -10 },
+      1: { life: 43, delta: 3 },
+      2: { life: 36, delta: -4 },
+    } },
+  ]);
 });

@@ -216,20 +216,26 @@ export function adjustDuel(
   };
 }
 
-export function undo(game: Match | CommanderMatch): Match | CommanderMatch {
-  if ("mode" in game) {
-    const last = game.history.at(-1);
-    if (!last || game.winner !== undefined) return game;
-    const previous = adjustCommander(
-      game,
-      last.target,
-      -last.delta,
-      last.source,
-    );
-    return { ...previous, history: game.history.slice(0, -1) };
+export const changeWindowMs = 5000;
+
+export function lifeDelta(change: Change) {
+  return change.source === undefined ? change.delta : -change.delta;
+}
+
+export function historyRows(history: Change[]) {
+  const rows: { at: number; changes: Partial<Record<CommanderSeat, { life: number; delta: number }>> }[] = [];
+  for (const change of history) {
+    let row = rows.at(-1);
+    if (!row || change.at - row.at >= changeWindowMs) {
+      row = { at: change.at, changes: {} };
+      rows.push(row);
+    }
+    row.at = change.at;
+    const previous = row.changes[change.target];
+    row.changes[change.target] = {
+      life: change.life,
+      delta: (previous?.delta ?? 0) + lifeDelta(change),
+    };
   }
-  const last = game.history.at(-1);
-  if (!last || outcome(game) !== undefined) return game;
-  const previous = adjustDuel(game, last.target, -last.delta);
-  return { ...previous, history: game.history.slice(0, -1) };
+  return rows.reverse();
 }

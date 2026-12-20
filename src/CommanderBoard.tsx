@@ -1,4 +1,4 @@
-import { CounterButton, RecentChange } from "./CounterControls";
+import { CounterButton, RecentChange, Skull } from "./CounterControls";
 import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, Spark, boardBlack, ink } from "./art";
@@ -94,6 +94,18 @@ export function CommanderBoard({
             height * 0.48,
             (width * 1.05) / Math.max(3, String(value).length),
           );
+          if (!editing && value <= 0) {
+            return (
+              <View style={[styles.center, styles.zone, { backgroundColor: "#B8B8B4" }]}>
+                <Skull
+                  label={name + ", " + (selected ? t.close : t.inc)}
+                  size={size * 0.78}
+                  restore={(amount) => adjust(seat, amount)}
+                  close={selected ? close : undefined}
+                />
+              </View>
+            );
+          }
           const map = rows[0].includes(seat)
             ? [...rows].reverse().map((row) => [...row].reverse())
             : rows;

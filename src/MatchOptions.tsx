@@ -20,10 +20,8 @@ import { Button, bold } from "./ui";
 const actions = [
   { sheet: "result", label: "gameResult", icon: "trophy" },
   { sheet: "history", label: "history", icon: "history" },
-  { sheet: "reset", label: "reset", icon: "reset" },
   { sheet: "leave", label: "home", icon: "home" },
   { sheet: "preferences", label: "settings", icon: "settings" },
-  { sheet: "undo", label: "undo", icon: "undo" },
 ] as const satisfies readonly {
   sheet: string;
   label: keyof (typeof strings)[Language];
@@ -35,14 +33,12 @@ export type MatchOption = (typeof actions)[number]["sheet"];
 export function MatchOptions({
   language,
   closing,
-  canUndo,
   onSelect,
   onClose,
   onClosed,
 }: {
   language: Language;
   closing: boolean;
-  canUndo: boolean;
   onSelect: (option: MatchOption) => void;
   onClose: () => void;
   onClosed: () => void;
@@ -156,7 +152,6 @@ export function MatchOptions({
             return (
               <Button
                 key={sheet}
-                disabled={sheet === "undo" && !canUndo}
                 accessibilityLabel={t[label]}
                 onPress={() => onSelect(sheet)}
                 style={[
