@@ -11,6 +11,9 @@ import {
 import { strings, type Language } from "./strings";
 import { Button, display } from "./ui";
 
+const mapBorder = 1;
+const tileGap = 1;
+
 type Props = {
   status: StatusControls;
   game: CommanderMatch;
@@ -102,6 +105,10 @@ export function CommanderBoard({
             height * (end ? 0.45 : 0.38),
             (end ? 72 : 54) * scale,
           );
+          const tileRadius = 4 * scale;
+          // Each tile gives up one trailing gap, including the last tile.
+          const gridWidth = mapWidth - 2 * mapBorder + tileGap;
+          const gridHeight = mapHeight - 2 * mapBorder + tileGap;
           return (
             <SwipeZone
               editor={props}
@@ -202,7 +209,12 @@ export function CommanderBoard({
                   }}
                 >
                   <Button
-                    style={[styles.map, { width: mapWidth, height: mapHeight }]}
+                    style={{
+                      backgroundColor: boardBlack,
+                      width: mapWidth,
+                      height: mapHeight,
+                      borderRadius: tileRadius + mapBorder,
+                    }}
                     onPress={() => select(seat)}
                     accessibilityLabel={[
                       name,
@@ -230,18 +242,18 @@ export function CommanderBoard({
                         : direction === "left"
                           ? x
                           : 1 - x - w;
-                      const cellHeight = (end ? h : w) * mapHeight - 2;
+                      const cellHeight = (end ? h : w) * gridHeight - tileGap;
                       const fontSize = Math.min(cellHeight * 0.84, 18 * scale);
                       return (
                         <View
                           key={id}
                           style={{
                             position: "absolute",
-                            left: left * mapWidth + 1,
-                            top: top * mapHeight + 1,
-                            width: (end ? w : h) * mapWidth - 2,
+                            left: left * gridWidth + mapBorder,
+                            top: top * gridHeight + mapBorder,
+                            width: (end ? w : h) * gridWidth - tileGap,
                             height: cellHeight,
-                            borderRadius: 4 * scale,
+                            borderRadius: tileRadius,
                             alignItems: "center",
                             justifyContent: "center",
                             backgroundColor:
@@ -343,7 +355,6 @@ const styles = StyleSheet.create({
     maxWidth: "48%",
     fontVariant: ["tabular-nums"],
   },
-  map: { backgroundColor: boardBlack, borderRadius: 6 },
   caption: {
     flexDirection: "row",
     alignItems: "center",
