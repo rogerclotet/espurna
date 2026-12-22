@@ -18,6 +18,9 @@ end
 def verify_ipa
   info = FastlaneCore::IpaFileAnalyser.fetch_info_plist_file(IPA)
   UI.user_error!("Missing app Info.plist in IPA") unless info
+  unless info["ITSAppUsesNonExemptEncryption"] == false
+    UI.user_error!("Expected ITSAppUsesNonExemptEncryption=false in the IPA. Review the export declaration before uploading.")
+  end
   sdk = info["DTSDKName"]
   unless sdk.to_s[/\Aiphoneos(\d+)(?:\.\d+)*\z/, 1].to_i >= 27
     UI.user_error!("Expected an IPA built with iOS SDK 27 or later, found #{sdk.inspect}")
@@ -118,13 +121,11 @@ platform :ios do
     UI.user_error!("App Store Connect build processing ended in #{build.processing_state}") unless
       build.processing_state == "VALID"
 
+    if build.uses_non_exempt_encryption.nil?
+      UI.user_error!("Complete export compliance for this build in App Store Connect and retry")
+    end
+
     if track == "internal"
-      if build.uses_non_exempt_encryption.nil?
-        unless ENV["IOS_USES_NON_EXEMPT_ENCRYPTION"] == "false"
-          UI.user_error!("Complete export compliance for this build in App Store Connect and retry")
-        end
-        build.update(attributes: { usesNonExemptEncryption: false })
-      end
       UI.success("#{VERSION} (#{BUILD_NUMBER}) uploaded for internal TestFlight testing")
       next
     end
@@ -145,12 +146,6 @@ platform :ios do
       UI.user_error!("App Store Connect has an editable version #{editable.version_string}. Resolve it before submitting #{VERSION}.")
     end
 
-    compliance = {}
-    if build.uses_non_exempt_encryption.nil?
-      answer = ENV["IOS_USES_NON_EXEMPT_ENCRYPTION"]
-      UI.user_error!("Set export compliance on the build in App Store Connect, or confirm it is exempt and set IOS_USES_NON_EXEMPT_ENCRYPTION=false") unless answer == "false"
-      compliance[:export_compliance_uses_encryption] = false
-    end
     notes = JSON.parse(File.read(File.join(ENV.fetch("RUNNER_TEMP"), "release-notes.json")))
 
     Dir.mktmpdir("espurna-metadata") do |metadata|
@@ -165,7 +160,6 @@ platform :ios do
         release_notes: notes,
         force: true,
         run_precheck_before_submit: false,
-        submission_information: compliance,
         automatic_release: true,
         submit_for_review: true
       )
