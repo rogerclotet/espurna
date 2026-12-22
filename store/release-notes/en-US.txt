@@ -1,1 +1,0 @@
-First release of Espurna. Track life totals, play single games or best-of-three matches, and switch between Catalan, Spanish, and English.
