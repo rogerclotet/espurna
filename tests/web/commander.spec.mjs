@@ -1,3 +1,4 @@
+import { configureCommander } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -6,8 +7,8 @@ test("damage follows its source, both exits work and the match survives reload",
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   const map = button(/^Lime, Commander damage/);
   await map.click();
@@ -31,16 +32,19 @@ test("damage follows its source, both exits work and the match survives reload",
   await button("Match options").click();
   await button("Home").click();
   await button("Go home").click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await expect(map).toHaveAccessibleName(/Mint 0/);
   await expect(page.getByText("40", { exact: true })).toHaveCount(4);
 });
 test("four dice results and four possible winners", async ({ page }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start with a dice roll").click();
-  await button(/^(\w+ rolled \d+\. ){4}Starting player: \w+\. Tap anywhere/).click();
+  await configureCommander(page);
+  await button("Roll & start").click();
+  await button(
+    /^(\w+ rolled \d+\. ){4}Starting player: \w+\. Tap anywhere/,
+  ).click();
   await page.getByRole("button", { name: "Got it" }).click();
   await button("Match options").click();
   await button("Result").click();
@@ -56,8 +60,8 @@ test("life and single-source damage warnings clear when corrected", async ({
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   const map = button(/^Mint, Commander damage/);
   await map.click();
@@ -90,8 +94,8 @@ test("life and single-source damage warnings clear when corrected", async ({
 
 test("life controls reach both ends of a portrait phone", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await page.getByRole("button", { name: "Start match" }).click();
+  await configureCommander(page);
+  await page.getByRole("button", { name: "Start without rolling" }).click();
   await page.getByRole("button", { name: "Got it" }).click();
   const totals = page.getByText("40", { exact: true });
   await expect(totals).toHaveCount(4);
@@ -100,3 +104,48 @@ test("life controls reach both ends of a portrait phone", async ({ page }) => {
   await page.mouse.click(100, 832);
   await expect(totals).toHaveCount(2);
 });
+
+for (const count of [3, 5, 6]) {
+  test(`${count} players keep their preview seats through dice, damage and reload`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/");
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await page.getByRole("radio", { name: /Commander/ }).click();
+    await button(/4 players/).click();
+    await button(String(count)).click();
+    await button(/Starting life/).click();
+    await button("30").click();
+    await expect(page.getByText("30", { exact: true })).toHaveCount(count);
+    const seat = button(new RegExp("^Seat color " + count + ","));
+    await seat.click();
+    await button("Gold").click();
+    await expect(seat).toHaveAccessibleName(/Gold$/);
+    await button("Roll & start").click();
+    const dice = button(/Starting player:/);
+    await expect(dice).toHaveAccessibleName(
+      new RegExp("^(\\w+ rolled \\d+\\. ){" + count + "}Starting player:"),
+    );
+    await dice.click();
+    await button("Got it").click();
+    const map = button(/^Gold, Commander damage/);
+    const box = await map.boundingBox();
+    if (count === 6) expect(box.x).toBeLessThan(80);
+    else expect(box.y).toBeGreaterThan(500);
+    await map.click();
+    const add = button(/, Add commander damage$/);
+    await expect(add).toHaveCount(count - 1);
+    await add.first().click();
+    await button("Close").click();
+    await page.reload();
+    await expect(map).toHaveAccessibleName(/ 1\b/);
+    await expect(page.getByText("29", { exact: true })).toBeVisible();
+    await button("Match options").click();
+    await button("Result").click();
+    await expect(button(/ wins$/)).toHaveCount(count);
+    await button("Gold wins").click();
+    await button("Play again").click();
+    await expect(page.getByText("30", { exact: true })).toHaveCount(count);
+  });
+}

@@ -13,10 +13,10 @@ import {
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ink, paper } from "./art";
-import { CommanderGrid } from "./CommanderBoard";
+import { CommanderGrid } from "./Table";
 import {
+  type Count,
   commanderSeats,
-  commanderColors,
   type CommanderMatch,
   diceTotal,
   rollForStart,
@@ -126,9 +126,9 @@ export function DiceOverlay({
   const t = strings[language];
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const four = "mode" in match;
-  const size = four
-    ? Math.min(92, width * 0.125, height * 0.18)
+  const commander = "mode" in match;
+  const size = commander
+    ? Math.min(92, width * 0.125, height / (match.life.length === 5 ? 16 : 9))
     : Math.min(112, width * 0.28, height * 0.21);
   const [progress] = useState(() => new Animated.Value(0));
   const [animation, setAnimation] = useState<RollAnimation>({
@@ -172,7 +172,10 @@ export function DiceOverlay({
     const showPreview = () => {
       setAnimation({
         phase: "rolling",
-        players: rollForStart({ dice: roll.dice, count: four ? 4 : 2 }).players,
+        players: rollForStart({
+          dice: roll.dice,
+          count: roll.players.length as 2 | Count,
+        }).players,
       });
     };
     const settle = () => {
@@ -202,12 +205,12 @@ export function DiceOverlay({
       timers.forEach(clearTimeout);
       progress.stopAnimation();
     };
-  }, [progress, roll, four]);
+  }, [progress, roll]);
 
-  const seats = four
-    ? commanderSeats.map((seat) => ({
+  const seats = commander
+    ? commanderSeats.slice(0, match.life.length).map((seat) => ({
         seat,
-        color: commanderColors[seat],
+        color: match.colors[seat],
         faces: roll.players[seat],
       }))
     : ([1, 0] as const).map((seat) => ({
@@ -215,11 +218,12 @@ export function DiceOverlay({
         color: seatColor(match, seat),
         faces: roll.players[seat],
       }));
-  const starter = animation.phase === "settled"
-    ? seats.reduce((best, current) =>
-        diceTotal(current.faces) > diceTotal(best.faces) ? current : best,
-      )
-    : null;
+  const starter =
+    animation.phase === "settled"
+      ? seats.reduce((best, current) =>
+          diceTotal(current.faces) > diceTotal(best.faces) ? current : best,
+        )
+      : null;
   const summary =
     animation.phase === "settled"
       ? seats
@@ -242,7 +246,7 @@ export function DiceOverlay({
         style={[
           styles.zone,
           starter?.seat === seat && styles.highlight,
-          !four && seat === 1 && styles.opposite,
+          !commander && seat === 1 && styles.opposite,
         ]}
       >
         {animation.phase !== "waiting" && (
@@ -283,7 +287,7 @@ export function DiceOverlay({
           style={[
             styles.hint,
             {
-              bottom: four
+              bottom: commander
                 ? 6
                 : Math.max(12, (seat === 1 ? insets.top : insets.bottom) + 6),
             },
@@ -303,8 +307,11 @@ export function DiceOverlay({
       accessibilityLabel={`${summary}${announcement} ${t.tapToContinue}`}
       onPress={close}
     >
-      {four ? (
-        <CommanderGrid render={(seat) => zone(seats[seat])} />
+      {commander ? (
+        <CommanderGrid
+          count={match.life.length}
+          render={(seat) => zone(seats[seat])}
+        />
       ) : (
         seats.map(zone)
       )}

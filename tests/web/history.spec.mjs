@@ -1,3 +1,4 @@
+import { configureCommander } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 320, height: 640 } });
 test("Duel groups taps and holds and clears history in a new match", async ({
@@ -5,7 +6,7 @@ test("Duel groups taps and holds and clears history in a new match", async ({
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   const remove = button(/, Remove life$/).first();
   await remove.click();
@@ -22,7 +23,7 @@ test("Duel groups taps and holds and clears history in a new match", async ({
   await button("Match options").click();
   await button("Home").click();
   await button("Go home").click();
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await button("Match options").click();
   await expect(button("Undo")).toHaveCount(0);
   await button("History").click();
@@ -33,8 +34,8 @@ test("Commander ignores drags and groups linked damage with other players", asyn
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   const { x, y, width, height } = await button("Lime, Add life").boundingBox();
   await page.mouse.move(x + width / 2, y + height / 2);
@@ -84,7 +85,7 @@ test("match controls keep the screen awake and respect the saved haptics toggle"
   });
   await page.goto("/");
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   await expect.poll(() => page.evaluate(() => window.awake)).toBe(true);
   for (const state of ["hidden", "visible"]) {
@@ -125,8 +126,10 @@ test("a negative Duel portrait can be restored from its skull", async ({
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
+  await page.getByRole("button", { name: /Starting life/ }).click();
   await page.getByRole("textbox", { name: "Starting life" }).fill("9");
-  await button("Start match").click();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   const remove = button(/, Remove life$/).first();
   const name = (await remove.getAttribute("aria-label")).split(",")[0];

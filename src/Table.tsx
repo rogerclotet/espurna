@@ -1,0 +1,87 @@
+import { useState, type ReactNode } from "react";
+import { View } from "react-native";
+import { commanderSeats, type CommanderSeat } from "./match";
+
+// Give the fifth player enough depth for a life total and a damage map.
+const fifthSeatHeight = 0.26;
+
+function rowHeight(count: number) {
+  return count === 5 ? (1 - fifthSeatHeight) / 2 : 2 / count;
+}
+
+// Portrait coordinates. Seat IDs keep the original four-player save order.
+export function layout(count: number) {
+  const sides = Math.floor(count / 2);
+  const height = rowHeight(count);
+  return commanderSeats.slice(0, count).map((seat) => {
+    const end = seat === 2 * sides;
+    const right = seat < sides;
+    return {
+      seat,
+      x: right ? 0.5 : 0,
+      y: end ? sides * height : (seat % sides) * height,
+      w: end ? 1 : 0.5,
+      h: end ? 1 - sides * height : height,
+      direction: end
+        ? ("up" as const)
+        : right
+          ? ("left" as const)
+          : ("right" as const),
+    };
+  });
+}
+export function hubPosition(count: number): `${number}%` {
+  return count === 3 || count === 5 ? `${rowHeight(count) * 100}%` : "50%";
+}
+export function CommanderGrid({
+  render,
+  count,
+  gap = 6,
+}: {
+  count: number;
+  gap?: number;
+  render: (
+    seat: CommanderSeat,
+    width: number,
+    height: number,
+    direction: "left" | "right" | "up",
+  ) => ReactNode;
+}) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  return (
+    <View
+      style={{ flex: 1, alignSelf: "stretch" }}
+      onLayout={(e) => setSize(e.nativeEvent.layout)}
+    >
+      {size.width > gap &&
+        size.height > gap &&
+        layout(count).map(({ seat, x, y, w, h, direction }) => {
+          const W = size.width + gap,
+            H = size.height + gap;
+          const vertical = direction === "up";
+          const width = (vertical ? w * W : h * H) - gap,
+            height = (vertical ? h * H : w * W) - gap;
+          const rotate = vertical
+            ? "0deg"
+            : direction === "left"
+              ? "-90deg"
+              : "90deg";
+          return (
+            <View
+              key={seat}
+              style={{
+                position: "absolute",
+                width,
+                height,
+                left: (x + w / 2) * W - (width + gap) / 2,
+                top: (y + h / 2) * H - (height + gap) / 2,
+                transform: [{ rotate }],
+              }}
+            >
+              {render(seat, width, height, direction)}
+            </View>
+          );
+        })}
+    </View>
+  );
+}

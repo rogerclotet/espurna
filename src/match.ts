@@ -13,13 +13,30 @@ const settings = z.object({
   life: z.int().min(1).max(999),
 });
 const result = z.union([z.literal(0), z.literal(1), z.literal("draw")]);
-export const commanderSeats = [0, 1, 2, 3] as const;
+export const commanderSeats = [0, 1, 2, 3, 4, 5] as const;
 export type CommanderSeat = (typeof commanderSeats)[number];
-export const commanderColors = [
+export const counts = [3, 4, 5, 6] as const;
+export type Count = (typeof counts)[number];
+export const palette = pairs.flat();
+export type Color = (typeof palette)[number];
+const colors = z
+  .array(z.literal(palette))
+  .refine((values) => new Set(values).size === values.length);
+export function randomColors() {
+  const values = [...palette];
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+const commanderColors = [
   pairs[0][0],
   pairs[0][1],
   pairs[1][0],
   pairs[1][1],
+  pairs[2][1],
+  pairs[3][0],
 ] as const;
 const commanderResult = z.union([
   ...commanderSeats.map((seat) => z.literal(seat)),
@@ -69,27 +86,47 @@ const match = z.object({
     .min(0)
     .max(pairs.length - 1),
   swap: z.boolean(),
+  colors: colors.length(2).optional(),
 });
-const commanderMatch = z.object({
-  history,
-  mode: z.literal("commander"),
-  status: statuses(commanderSeats.length),
-  startingLife: settings.shape.life,
-  life: z.array(z.int()).length(commanderSeats.length),
-  damage: z
-    .array(z.array(z.int().nonnegative()).length(commanderSeats.length))
-    .length(commanderSeats.length),
-  winner: commanderResult.optional(),
-});
+const commanderMatch = z
+  .object({
+    history,
+    mode: z.literal("commander"),
+    status: z.array(playerStatus).default(() => emptyStatus(4)),
+    startingLife: settings.shape.life,
+    life: z.array(z.int()).min(3).max(6),
+    colors: colors.default(() => commanderColors.slice(0, 4)),
+    damage: z.array(z.array(z.int().nonnegative())),
+    winner: commanderResult.optional(),
+  })
+  .refine((game) => {
+    const n = game.life.length;
+    return (
+      game.status.length === n &&
+      game.colors.length === n &&
+      game.damage.length === n &&
+      game.damage.every((row) => row.length === n) &&
+      (typeof game.winner !== "number" || game.winner < n) &&
+      game.history.every(
+        (c) => c.target < n && (c.source === undefined || c.source < n),
+      )
+    );
+  });
 export type CommanderMatch = z.infer<typeof commanderMatch>;
-export function newCommander(startingLife: number): CommanderMatch {
+export function newCommander(
+  startingLife: number,
+  count: Count = 4,
+  palette: readonly Color[] = commanderColors,
+): CommanderMatch {
+  const seats = commanderSeats.slice(0, count);
   return {
     history: [],
     mode: "commander",
     startingLife,
-    status: emptyStatus(commanderSeats.length),
-    life: commanderSeats.map(() => startingLife),
-    damage: commanderSeats.map(() => commanderSeats.map(() => 0)),
+    colors: palette.slice(0, count),
+    status: emptyStatus(count),
+    life: seats.map(() => startingLife),
+    damage: seats.map(() => seats.map(() => 0)),
   };
 }
 
@@ -115,7 +152,9 @@ export function canResume(game: Match | CommanderMatch) {
     );
   return (
     game.winner === undefined &&
-    commanderSeats.filter((seat) => commanderAlive(game, seat)).length > 1
+    commanderSeats
+      .slice(0, game.life.length)
+      .filter((seat) => commanderAlive(game, seat)).length > 1
   );
 }
 
@@ -127,6 +166,7 @@ export const saved = z.object({
   dice: z.enum(diceModes).default("d20"),
   language: z.enum(["ca", "es", "en"]),
   mode: z.enum(["duel", "commander"]).default("duel"),
+  count: z.literal(counts).default(4),
   commanderLife: settings.shape.life.default(40),
   match: game.nullable(),
   paused: game.optional(),
@@ -152,7 +192,7 @@ export function rollForStart({
   random = Math.random,
 }: {
   dice: DiceMode;
-  count?: 2 | 4;
+  count?: 2 | Count;
   random?: () => number;
 }): DiceRoll {
   const sides = dice === "d20" ? 20 : 6;
@@ -168,12 +208,15 @@ export function rollForStart({
 }
 
 export function seatColor(match: Match, seat: Seat) {
-  return pairs[match.pair][match.swap ? other(seat) : seat];
+  return (
+    match.colors?.[seat] ?? pairs[match.pair][match.swap ? other(seat) : seat]
+  );
 }
 
-export function newMatch(settings: Settings): Match {
+export function newMatch(settings: Settings, colors?: Color[]): Match {
   return {
     settings,
+    ...(colors && { colors: colors.slice(0, 2) }),
     status: emptyStatus(2),
     life: [settings.life, settings.life],
     history: [],
@@ -228,7 +271,13 @@ export function adjustCommander(
   source?: CommanderSeat,
   at = Date.now(),
 ): CommanderMatch {
-  if (game.winner !== undefined || source === target) return game;
+  if (
+    game.winner !== undefined ||
+    source === target ||
+    target >= game.life.length ||
+    (source !== undefined && source >= game.life.length)
+  )
+    return game;
   const life = [...game.life];
   const damage = [...game.damage];
   if (source !== undefined) {
