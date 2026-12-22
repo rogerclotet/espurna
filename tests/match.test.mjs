@@ -95,7 +95,10 @@ test("commander damage is directional and corrections are capped at applied dama
   assert.deepEqual(corrected.life, hit.life);
   assert.deepEqual(corrected.damage, hit.damage);
   assert.equal(corrected.history.at(-1).delta, -4);
-  assert.deepEqual(historyRows(corrected.history)[0].changes[0], { life: 19, delta: -21 });
+  assert.deepEqual(historyRows(corrected.history)[0].changes[0], {
+    life: 19,
+    delta: -21,
+  });
   assert.equal(adjustCommander(start, 0, -1, 2), start);
   assert.equal(adjustCommander(start, 1, 7, 1), start);
   assert.deepEqual(adjustCommander(start, 0, -40).damage, start.damage);
@@ -116,7 +119,10 @@ test("rapid taps and holds group together and game boundaries clear history", ()
   const start = newMatch(settings);
   const tap = adjustDuel(start, 0, -1, 100);
   const hold = adjustDuel(tap, 0, 10, 100);
-  assert.deepEqual(historyRows(hold.history)[0].changes[0], { life: 29, delta: 9 });
+  assert.deepEqual(historyRows(hold.history)[0].changes[0], {
+    life: 29,
+    delta: 9,
+  });
   assert.deepEqual(resetLife(hold), start);
   assert.deepEqual(record(hold, 0).history, []);
   const { history, ...legacy } = hold;
@@ -148,11 +154,14 @@ test("history groups across players until five seconds of inactivity", () => {
   game = adjustCommander(game, 0, 1, undefined, 13099);
   assert.deepEqual(historyRows(game.history), [
     { at: 13099, changes: { 0: { life: 31, delta: 1 } } },
-    { at: 8099, changes: {
-      0: { life: 30, delta: -10 },
-      1: { life: 43, delta: 3 },
-      2: { life: 36, delta: -4 },
-    } },
+    {
+      at: 8099,
+      changes: {
+        0: { life: 30, delta: -10 },
+        1: { life: 43, delta: 3 },
+        2: { life: 36, delta: -4 },
+      },
+    },
   ]);
 });
 
@@ -174,7 +183,12 @@ test("legacy saves initialize counters and duel games clear poison", () => {
   const settings = { bestOf: 3, life: 20 };
   const { status, ...legacy } = newMatch(settings);
   const { status: commanderStatus, ...paused } = newCommander(40);
-  const restored = saved.parse({ settings, language: "en", match: legacy, paused });
+  const restored = saved.parse({
+    settings,
+    language: "en",
+    match: legacy,
+    paused,
+  });
   assert.deepEqual(restored.match.status, status);
   assert.deepEqual(restored.paused.status, commanderStatus);
   let game = restored.match;
@@ -183,4 +197,45 @@ test("legacy saves initialize counters and duel games clear poison", () => {
   for (let i = 0; i < 10; i++) game = adjustStatus(game, 1, "poison", 1);
   assert.equal(canResume(game), false);
   assert.deepEqual(record(game, 0).status, status);
+});
+
+test("Commander keeps each table's seats, counters, colors and history together", () => {
+  for (const count of [3, 4, 5, 6]) {
+    const last = count - 1;
+    const game = adjustCommander(newCommander(40, count), 0, 3, last);
+    const match = adjustStatus(game, last, "tax", 1);
+    const data = {
+      settings: { life: 20, bestOf: 1 },
+      language: "en",
+      mode: "commander",
+      count,
+      match,
+    };
+    assert.deepEqual(saved.parse(data).match, match);
+    assert.equal(match.status[last].tax, 2);
+    assert.equal(match.damage[0][last], 3);
+    assert.equal(canResume(match), true);
+    for (const invalid of [
+      { winner: count },
+      { colors: match.colors.slice(1) },
+      { damage: match.damage.slice(1) },
+      { history: [{ ...match.history[0], source: count }] },
+    ]) {
+      assert.equal(
+        saved.safeParse({ ...data, match: { ...match, ...invalid } }).success,
+        false,
+      );
+    }
+  }
+});
+
+test("legacy Commander tables restore their original colors and player count", () => {
+  const { colors, ...match } = newCommander(40);
+  const restored = saved.parse({
+    language: "en",
+    settings: { life: 20, bestOf: 1 },
+    match,
+  });
+  assert.equal(restored.count, 4);
+  assert.deepEqual(restored.match.colors, colors);
 });

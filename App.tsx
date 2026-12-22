@@ -47,7 +47,7 @@ import {
   adjustStatus,
   poisonLimit,
   adjustDuel,
-  commanderColors,
+  randomColors,
   commanderSeats,
   newCommander,
   type CommanderSeat,
@@ -85,6 +85,7 @@ function initial(): Saved {
     haptics: true,
     mode: "duel",
     commanderLife: 40,
+    count: 4,
     settings: { life: 20, bestOf: 1 },
     appearance: "system",
     dice: "d20",
@@ -164,7 +165,9 @@ export function Counter({
   const isCommander = data.mode === "commander";
   const [target, setTarget] = useState<CommanderSeat | null>(null);
   const [statusSeat, setStatusSeat] = useState<CommanderSeat | null>(null);
-  const rollDice = () => rollForStart({ dice, count: isCommander ? 4 : 2 });
+  const [colors, setColors] = useState(randomColors);
+  const rollDice = () =>
+    rollForStart({ dice, count: isCommander ? data.count : 2 });
   const system = useColorScheme();
   const theme =
     (data.appearance === "system" ? system : data.appearance) === "dark"
@@ -276,8 +279,15 @@ export function Counter({
       helpSeen: showHelp ? [...data.helpSeen, data.mode] : data.helpSeen,
       paused: undefined,
       match: isCommander
-        ? newCommander(data.commanderLife)
-        : newMatch(settings),
+        ? newCommander(
+            data.commanderLife,
+            data.count,
+            commander?.colors ?? colors,
+          )
+        : newMatch(
+            settings,
+            match ? [seatColor(match, 0), seatColor(match, 1)] : colors,
+          ),
     });
     setSheet(roll ? { roll, showHelp } : showHelp ? "help" : null);
   }
@@ -288,13 +298,18 @@ export function Counter({
     setData({
       ...data,
       ...("mode" in game
-        ? { mode: game.mode, commanderLife: game.startingLife }
+        ? {
+            mode: game.mode,
+            commanderLife: game.startingLife,
+            count: game.life.length as Saved["count"],
+          }
         : { mode: "duel", settings: game.settings }),
       match: game,
       paused: undefined,
     });
   }
   function goHome() {
+    setColors(randomColors());
     setTarget(null);
     setData({
       ...data,
@@ -327,7 +342,7 @@ export function Counter({
   }
   function commanderLabel(result: CommanderSeat | "draw") {
     if (result === "draw") return t.draw;
-    const color = commanderColors[result];
+    const color = commander!.colors[result];
     return (
       <>
         <Text
@@ -583,7 +598,10 @@ export function Counter({
               </Text>
             </>
           ) : sheet === "result" && commander ? (
-            [...commanderSeats, "draw" as const].map((winner) => (
+            [
+              ...commanderSeats.slice(0, commander.life.length),
+              "draw" as const,
+            ].map((winner) => (
               <Action
                 key={winner}
                 label={commanderLabel(winner)}
@@ -723,7 +741,10 @@ export function Counter({
           ) : (
             <Home
               language={language}
-              key={data.mode}
+              count={data.count}
+              setCount={(count) => setData({ ...data, count })}
+              colors={colors}
+              setColors={setColors}
               commander={isCommander}
               selectCommander={(enabled) =>
                 setData({ ...data, mode: enabled ? "commander" : "duel" })

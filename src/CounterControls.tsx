@@ -118,9 +118,7 @@ export function RecentChange({
           color: ink,
           fontVariant: ["tabular-nums"],
         },
-        compact
-          ? { right: "4%", fontSize: 20 }
-          : { top: "100%", width: "100%", fontSize: 26 },
+        { top: "100%", width: "100%", fontSize: compact ? 20 : 26 },
       ]}
     >
       {signed(total)}

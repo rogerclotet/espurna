@@ -1,6 +1,6 @@
 # Espurna
 
-A React Native life counter for Magic on phones and tablets. Duel supports single games and best-of-three matches in Catalan, Spanish, or English. Commander supports four players with 40 starting life by default. Tap the map below your life total to adjust damage from each opposing commander. Adding damage subtracts life, and removing damage restores it. Tap your own zone or the center × to return. A red outline flags 21 damage from a single commander. At zero life or below, a muted portrait with a skull replaces the life total and map. Tap the skull to add life or hold to add ten.
+A React Native life counter for Magic on phones and tablets. Duel supports single games and best-of-three matches in Catalan, Spanish, or English. Commander supports three to six players and defaults to four players with 40 life. Tap the map below your life total to adjust damage from each opposing commander. Adding damage subtracts life, and removing damage restores it. Tap your own zone or the center × to return. A red outline flags 21 damage from a single commander. At zero life or below, a muted portrait with a skull replaces the life total and map. Tap the skull to add life or hold to add ten.
 
 In either mode, tap to change a counter by one or hold to change it by ten. The board shows net changes until five seconds after the last adjustment. **History** groups those changes into one row per window, newest first, with a column for each player. It survives reopening the app and clears when you start another game.
 
@@ -37,7 +37,7 @@ Follow the [store release guide](docs/store-releases.md) for the first manual Go
 
 ## At the table
 
-Choose a match length and starting life on the home screen, then start the duel. Each player's controls face their side of the table. Tap the center spark to record a game result, view history, open settings, or return home. Choose **Start match** on the home screen to begin a fresh game.
+Choose Duel or Commander on the home screen. Tap the controls below the preview to change match length or player count and starting life. Tap a seat to choose its color. Choosing an occupied color swaps the two seats. Choose **Roll & start** to decide who goes first, or **Start without rolling** to go straight to the board. Each player's controls face their side of the table. Tap the center spark to record a game result, view history, open settings, or return home. Choose **Continue match** to resume a paused game. Starting a new game replaces it.
 
 On Android, the board fills the display behind the navigation bar. Swipe back once to bring up the end-match confirmation. Swipe back again to cancel. Duel life controls ignore the outer edges of the screen. Commander accepts taps up to the top and bottom edges wherever the system delivers them. Both modes ignore drags.
 

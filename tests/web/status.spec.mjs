@@ -1,3 +1,4 @@
+import { configureCommander } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 async function swipe(page, x, y, dx, dy) {
@@ -14,8 +15,8 @@ test("partner taxes and poison stay with their commander seat", async ({
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   await swipe(page, 265, 160, -65, 0);
   await expect(button("Lime, Commander tax -2")).toBeDisabled();
@@ -43,7 +44,7 @@ test("duel poison offers a result at ten and allows correction", async ({
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   await swipe(page, 145, 480, 0, -70);
   await expect(button(/tax/)).toHaveCount(0);
@@ -61,8 +62,8 @@ test("the guide reopens from Help and each Commander swipe follows its tile", as
 }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await page.getByRole("radio", { name: /Commander/ }).click();
-  await button("Start match").click();
+  await configureCommander(page);
+  await button("Start without rolling").click();
   await button("Got it").click();
   await button("Match options").click();
   await button("Help").click();
@@ -87,7 +88,7 @@ test("the panel follows the drag over a stationary tile and slides back down", a
 }) => {
   await page.goto("/");
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await button("Got it").click();
   const life = page.getByText("20", { exact: true }).last();
   const original = await life.boundingBox();

@@ -34,9 +34,12 @@ test("reopening the app restores the score and life totals of an active match", 
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: /Match length/ }).click();
   await page.getByRole("button", { name: /Best of 3/ }).click();
+  await page.getByRole("button", { name: /Starting life/ }).click();
   await page.getByRole("textbox", { name: "Starting life" }).fill("37");
-  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.getByRole("button", { name: "Start without rolling" }).click();
   await page.getByRole("button", { name: "Got it" }).click();
 
   const lifeControls = page.getByRole("button", { name: /, Remove life$/ });
@@ -67,7 +70,7 @@ test("reopening the app restores the score and life totals of an active match", 
 test("the board ignores edge touches and drags but keeps taps and holds", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Start without rolling" }).click();
   await page.getByRole("button", { name: "Got it" }).click();
   const life = page.getByText("20", { exact: true });
   await expect(life).toHaveCount(2);
@@ -89,7 +92,7 @@ test("the board ignores edge touches and drags but keeps taps and holds", async 
 test("returning home preserves a duel until it finishes", async ({ page }) => {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await button("Start match").click();
+  await button("Start without rolling").click();
   await page.getByRole("button", { name: "Got it" }).click();
   await button(/, Remove life$/).first().click();
   await button("Match options").click();
@@ -103,6 +106,6 @@ test("returning home preserves a duel until it finishes", async ({ page }) => {
   await button("Result").click();
   await button("Draw").click();
   await button("Go home").click();
-  await expect(button("Start match")).toBeVisible();
+  await expect(button("Start without rolling")).toBeVisible();
   await expect(button("Continue match")).toHaveCount(0);
 });

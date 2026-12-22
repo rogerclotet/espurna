@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
-  commanderColors,
   commanderSeats,
   historyRows,
   seatColor,
@@ -22,7 +21,7 @@ export function History({
   const t = strings[language];
   const theme = useTheme();
   const colors =
-    "mode" in game ? commanderColors : [seatColor(game, 0), seatColor(game, 1)];
+    "mode" in game ? game.colors : [seatColor(game, 0), seatColor(game, 1)];
   const [width, setWidth] = useState(0);
   const gain = theme === dark ? "#75E6A3" : "#126738";
   const rows = historyRows(game.history);

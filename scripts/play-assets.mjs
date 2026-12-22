@@ -54,6 +54,7 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
     await page.waitForTimeout(900);
     await page.screenshot({ path: `store/play/${locale}/${device}/${name}.png` });
   };
+  await page.getByText(t.bo1,{exact:true}).click();
   await page.getByText(t.bo3, { exact: true }).click();
   await page.evaluate(() => document.fonts.ready);
   if (device === "phone") await feature(browser, locale);
@@ -75,9 +76,13 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   await button(t.home).click();
   await button(t.goHome).click();
   await page.getByRole("radio", { name: /Commander/ }).click();
+  const colors = Object.values(t.colors);
+  for(const [index,color] of colors.slice(0,4).entries()){
+    await page.getByRole("button",{name:new RegExp("^"+t.color+" "+(index+1)+",")}).click();
+    await button(color).click();
+  }
   await button(t.start).click();
   await button(t.gotIt).click();
-  const colors = Object.values(t.colors);
   // Space turns apart so the history shows separate five-second windows.
   for (const [target, source, amount] of [[0, 2, 6], [1, 0, 3], [3, 1, 8]]) {
     await page.getByRole("button", { name: new RegExp("^" + colors[target] + ", " + t.damage) }).click();

@@ -1,62 +1,15 @@
 import { StatusButton, SwipeZone, type StatusControls } from "./PlayerStatus";
 import { CounterButton, RecentChange, Skull } from "./CounterControls";
-import { useState, type ReactNode } from "react";
+import { CommanderGrid, layout, hubPosition } from "./Table";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, Spark, boardBlack, ink } from "./art";
 import {
   commanderAlive,
-  commanderColors,
   type CommanderMatch,
   type CommanderSeat,
 } from "./match";
 import { strings, type Language } from "./strings";
 import { Button, display } from "./ui";
-
-// Coordinates in landscape table space. The same rows drive the board, dice and maps.
-const rows: readonly (readonly CommanderSeat[])[] = [
-  [0, 1],
-  [2, 3],
-] as const;
-export function CommanderGrid({
-  render,
-}: {
-  render: (seat: CommanderSeat, width: number, height: number) => ReactNode;
-}) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const width = (size.height - 6) / 2;
-  const height = (size.width - 6) / 2;
-  return (
-    <View style={styles.center} onLayout={(e) => setSize(e.nativeEvent.layout)}>
-      {width > 0 && height > 0 && (
-        <View
-          style={{
-            width: size.height,
-            height: size.width,
-            transform: [{ rotate: "90deg" }],
-            gap: 6,
-          }}
-        >
-          {rows.map((row, index) => (
-            <View key={index} style={{ flexDirection: "row", gap: 6 }}>
-              {row.map((seat) => (
-                <View
-                  key={seat}
-                  style={{
-                    width,
-                    height,
-                    transform: [{ rotate: index === 0 ? "180deg" : "0deg" }],
-                  }}
-                >
-                  {render(seat, width, height)}
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
 
 type Props = {
   status: StatusControls;
@@ -78,12 +31,15 @@ export function CommanderBoard({
   menu,
 }: Props) {
   const t = strings[language];
+  const count = game.life.length;
+  const tiles = layout(count);
   const close = () => select(null);
   return (
     <View style={{ flex: 1, backgroundColor: boardBlack }}>
       <CommanderGrid
-        render={(seat, width, height) => {
-          const color = commanderColors[seat];
+        count={count}
+        render={(seat, width, height, direction) => {
+          const color = game.colors[seat];
           const name = t.colors[color];
           const props = {
             controls: status,
@@ -92,6 +48,7 @@ export function CommanderBoard({
             language,
             player: game.status[seat],
             commander: true,
+            area: { width, height },
           };
           const selected = seat === target;
           const editing = target !== null && !selected;
@@ -100,7 +57,7 @@ export function CommanderBoard({
           const size = Math.min(
             150,
             width * 0.32,
-            height * 0.48,
+            height * (direction === "up" ? 0.41 : 0.48),
             (width * 1.05) / Math.max(3, String(value).length),
           );
           if (!editing && value <= 0) {
@@ -108,7 +65,7 @@ export function CommanderBoard({
               <SwipeZone
                 editor={props}
                 color={color}
-                direction={rows[0].includes(seat) ? "left" : "right"}
+                direction={direction}
                 disabled={target !== null}
                 style={[
                   styles.center,
@@ -130,15 +87,26 @@ export function CommanderBoard({
               </SwipeZone>
             );
           }
-          const map = rows[0].includes(seat)
-            ? [...rows].reverse().map((row) => [...row].reverse())
-            : rows;
-          const cell = Math.min(36, Math.max(21, height * 0.135));
+          const end = direction === "up";
+          // Use the short edge of the table as a common scale for all seats.
+          const scale = Math.max(
+            1,
+            Math.min(2.25, (end ? width : height * 2) / 390),
+          );
+          const signSize = Math.min(42, 26 * scale);
+          const mapWidth = Math.min(
+            width - 100,
+            (end ? 62 : count >= 5 ? 96 : 84) * scale,
+          );
+          const mapHeight = Math.min(
+            height * (end ? 0.45 : 0.38),
+            (end ? 72 : 54) * scale,
+          );
           return (
             <SwipeZone
               editor={props}
               color={color}
-              direction={rows[0].includes(seat) ? "left" : "right"}
+              direction={direction}
               disabled={target !== null}
               style={[
                 styles.center,
@@ -195,7 +163,9 @@ export function CommanderBoard({
                 pointerEvents="none"
                 style={[styles.counter, selected && { opacity: 0.55 }]}
               >
-                {!selected && <Icon name="minus" size={26} />}
+                <View style={styles.sign}>
+                  {!selected && <Icon name="minus" size={signSize} />}
+                </View>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -211,92 +181,99 @@ export function CommanderBoard({
                 >
                   {value}
                 </Text>
-                <RecentChange
-                  compact
-                  history={game.history}
-                  target={target ?? seat}
-                  source={editing ? seat : undefined}
-                />
-                {!selected && <Icon name="plus" size={26} />}
+                <View style={styles.sign}>
+                  {!selected && <Icon name="plus" size={signSize} />}
+                  <RecentChange
+                    compact
+                    history={game.history}
+                    target={target ?? seat}
+                    source={editing ? seat : undefined}
+                  />
+                </View>
               </View>
               {target === null ? (
                 <View
                   pointerEvents="box-none"
                   style={{
                     width: "100%",
-                    minHeight: 57,
+                    minHeight: mapHeight + 4,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
                   <Button
-                    style={styles.map}
+                    style={[styles.map, { width: mapWidth, height: mapHeight }]}
                     onPress={() => select(seat)}
                     accessibilityLabel={[
                       name,
                       t.damage,
-                      ...map
-                        .flat()
+                      ...tiles
+                        .map((tile) => tile.seat)
                         .filter((id) => id !== seat)
                         .map(
                           (id) =>
-                            t.colors[commanderColors[id]] +
+                            t.colors[game.colors[id]] +
                             " " +
                             game.damage[seat][id],
                         ),
                     ].join(", ")}
                   >
-                    {map.map((row) => (
-                      <View
-                        key={row[0]}
-                        style={{ flexDirection: "row", gap: 2 }}
-                      >
-                        {row.map((id) => (
-                          <View
-                            key={id}
-                            style={{
-                              backgroundColor:
-                                id === seat ? boardBlack : commanderColors[id],
-                              width: cell * 1.6,
-                              height: cell,
-                              borderRadius: 5,
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            {id === seat ? (
-                              <Icon
-                                name="crown"
-                                size={cell * 0.72}
-                                color={color}
-                              />
-                            ) : (
-                              <Text
-                                numberOfLines={1}
-                                adjustsFontSizeToFit
-                                style={{
-                                  fontFamily: display,
-                                  fontSize: cell * 0.82,
-                                  lineHeight: cell,
-                                  color:
-                                    game.damage[seat][id] >= 21
-                                      ? "#881E22"
-                                      : ink,
-                                }}
-                              >
-                                {game.damage[seat][id]}
-                              </Text>
-                            )}
-                          </View>
-                        ))}
-                      </View>
-                    ))}
+                    {tiles.map(({ seat: id, x, y, w, h }) => {
+                      // Rotate the table into the reader's perspective, keeping labels upright.
+                      const left = end
+                        ? x
+                        : direction === "left"
+                          ? 1 - y - h
+                          : y;
+                      const top = end
+                        ? y
+                        : direction === "left"
+                          ? x
+                          : 1 - x - w;
+                      const cellHeight = (end ? h : w) * mapHeight - 2;
+                      const fontSize = Math.min(cellHeight * 0.84, 18 * scale);
+                      return (
+                        <View
+                          key={id}
+                          style={{
+                            position: "absolute",
+                            left: left * mapWidth + 1,
+                            top: top * mapHeight + 1,
+                            width: (end ? w : h) * mapWidth - 2,
+                            height: cellHeight,
+                            borderRadius: 4 * scale,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor:
+                              id === seat ? boardBlack : game.colors[id],
+                          }}
+                        >
+                          {id === seat ? (
+                            <Icon name="crown" size={fontSize} color={color} />
+                          ) : (
+                            <Text
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              style={{
+                                fontFamily: display,
+                                fontSize,
+                                lineHeight: cellHeight,
+                                color:
+                                  game.damage[seat][id] >= 21 ? "#881E22" : ink,
+                              }}
+                            >
+                              {game.damage[seat][id]}
+                            </Text>
+                          )}
+                        </View>
+                      );
+                    })}
                   </Button>
                   <View
                     style={{
                       position: "absolute",
                       left: "50%",
-                      marginLeft: cell * 1.6 + 11,
+                      marginLeft: mapWidth / 2 + 4,
                     }}
                   >
                     <StatusButton {...props} />
@@ -320,22 +297,30 @@ export function CommanderBoard({
           );
         }}
       />
-      <View
-        pointerEvents="box-none"
-        style={[StyleSheet.absoluteFill, styles.center]}
-      >
-        <Button
-          accessibilityLabel={target === null ? t.options : t.close}
-          onPress={target === null ? menu : close}
-          style={styles.hub}
+      {status.editing === null && (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            top: hubPosition(count),
+            left: "50%",
+            marginLeft: -26,
+            marginTop: -26,
+          }}
         >
-          {target === null ? (
-            <Spark size={34} color="#E0DEDB" />
-          ) : (
-            <Icon name="close" size={28} color="#A09F9B" />
-          )}
-        </Button>
-      </View>
+          <Button
+            accessibilityLabel={target === null ? t.options : t.close}
+            onPress={target === null ? menu : close}
+            style={styles.hub}
+          >
+            {target === null ? (
+              <Spark size={34} color="#E0DEDB" />
+            ) : (
+              <Icon name="close" size={28} color="#A09F9B" />
+            )}
+          </Button>
+        </View>
+      )}
     </View>
   );
 }
@@ -349,16 +334,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    width: "94%",
+    width: "100%",
   },
+  sign: { flex: 1, alignItems: "center" },
   number: {
     fontFamily: display,
     textAlign: "center",
-    width: "40%",
+    maxWidth: "48%",
     fontVariant: ["tabular-nums"],
   },
-  map: { backgroundColor: boardBlack, borderRadius: 8, padding: 2, gap: 2 },
+  map: { backgroundColor: boardBlack, borderRadius: 6 },
   caption: {
     flexDirection: "row",
     alignItems: "center",

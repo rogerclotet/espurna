@@ -38,6 +38,7 @@ type Props = {
   language: Language;
   player: PlayerStatus;
   commander?: boolean;
+  area?: { width: number; height: number };
 };
 
 const icons = { poison: "poison", tax: "crown", partnerTax: "users" } as const;
@@ -262,18 +263,30 @@ function StatusEditor({
   language,
   player,
   commander,
+  area,
 }: Props) {
+  const narrow = area && area.width < 310;
+  const controlSize = area
+    ? Math.min(
+        44,
+        Math.floor((area.height - 12) / 3),
+        Math.floor((area.width - 100) / 2),
+      )
+    : 44;
   const t = strings[language];
   const counters = commander ? commanderCounters : duelCounters;
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, narrow && { width: "98%", gap: 2 }]}>
       <View style={{ flex: 1, gap: 3 }}>
         {counters.map((key) => {
           const value = player[key];
           const step = key === "poison" ? 1 : 2;
           const control = (direction: -1 | 1) => (
             <Button
-              style={styles.control}
+              style={[
+                styles.control,
+                { height: controlSize, width: controlSize },
+              ]}
               disabled={direction < 0 && value === 0}
               accessibilityLabel={
                 name + ", " + t[key] + (direction > 0 ? " +" : " -") + step
@@ -284,11 +297,23 @@ function StatusEditor({
             </Button>
           );
           return (
-            <View key={key} style={styles.row}>
+            <View
+              key={key}
+              style={[
+                styles.row,
+                narrow && { paddingLeft: 2, gap: 1, justifyContent: "center" },
+              ]}
+            >
               <Icon name={icons[key]} size={18} />
-              <Text adjustsFontSizeToFit numberOfLines={2} style={styles.label}>
-                {t[key]}
-              </Text>
+              {!narrow && (
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={2}
+                  style={styles.label}
+                >
+                  {t[key]}
+                </Text>
+              )}
               {control(-1)}
               <Text
                 accessibilityLiveRegion="polite"
@@ -296,6 +321,7 @@ function StatusEditor({
                 adjustsFontSizeToFit
                 style={[
                   styles.value,
+                  narrow && { width: 26, fontSize: 21 },
                   key === "poison" &&
                     value >= poisonLimit && { color: "#881E22" },
                 ]}

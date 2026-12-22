@@ -12,7 +12,7 @@ test("the highest roll starts and dice are absent from match options", async ({
   await button("Settings").click();
   await expect(button("D20")).toHaveAttribute("aria-selected", "true");
   await button("Close").click();
-  await button("Start with a dice roll").click();
+  await button("Roll & start").click();
   await expect(diceOverlay).toBeVisible();
   await expect(diceOverlay).toHaveAccessibleName(
     /^\w+ rolled \d+\. \w+ rolled \d+\. Starting player: \w+\. Tap anywhere to continue$/,
