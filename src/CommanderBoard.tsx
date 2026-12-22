@@ -11,9 +11,6 @@ import {
 import { strings, type Language } from "./strings";
 import { Button, display } from "./ui";
 
-const mapBorder = 1;
-const tileGap = 1;
-
 type Props = {
   status: StatusControls;
   game: CommanderMatch;
@@ -106,9 +103,10 @@ export function CommanderBoard({
             (end ? 72 : 54) * scale,
           );
           const tileRadius = 4 * scale;
-          // Each tile gives up one trailing gap, including the last tile.
-          const gridWidth = mapWidth - 2 * mapBorder + tileGap;
-          const gridHeight = mapHeight - 2 * mapBorder + tileGap;
+          // The leading inset and each tile's trailing gap use the same stroke.
+          const stroke = scale;
+          const gridWidth = mapWidth - stroke;
+          const gridHeight = mapHeight - stroke;
           return (
             <SwipeZone
               editor={props}
@@ -213,7 +211,7 @@ export function CommanderBoard({
                       backgroundColor: boardBlack,
                       width: mapWidth,
                       height: mapHeight,
-                      borderRadius: tileRadius + mapBorder,
+                      borderRadius: tileRadius + stroke,
                     }}
                     onPress={() => select(seat)}
                     accessibilityLabel={[
@@ -242,16 +240,16 @@ export function CommanderBoard({
                         : direction === "left"
                           ? x
                           : 1 - x - w;
-                      const cellHeight = (end ? h : w) * gridHeight - tileGap;
+                      const cellHeight = (end ? h : w) * gridHeight - stroke;
                       const fontSize = Math.min(cellHeight * 0.84, 18 * scale);
                       return (
                         <View
                           key={id}
                           style={{
                             position: "absolute",
-                            left: left * gridWidth + mapBorder,
-                            top: top * gridHeight + mapBorder,
-                            width: (end ? w : h) * gridWidth - tileGap,
+                            left: left * gridWidth + stroke,
+                            top: top * gridHeight + stroke,
+                            width: (end ? w : h) * gridWidth - stroke,
                             height: cellHeight,
                             borderRadius: tileRadius,
                             alignItems: "center",
