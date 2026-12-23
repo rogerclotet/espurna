@@ -24,6 +24,8 @@ import {
 import { CommanderGrid, hubPosition } from "./Table";
 import { useTheme } from "./theme";
 
+const previewGap = 4;
+
 type Props = {
   language: Language;
   commander: boolean;
@@ -236,7 +238,7 @@ export function Home({
             {commander ? (
               <CommanderGrid
                 count={count}
-                gap={4}
+                gap={previewGap}
                 render={(seat, w, h) =>
                   tile(seat, Math.min(78, w * 0.47, h * 0.65))
                 }
@@ -249,11 +251,12 @@ export function Home({
                 {tile(0, 80)}
               </>
             )}
-            <View
-              pointerEvents="none"
-              style={[styles.hub, { top: hubPosition(commander ? count : 2) }]}
-            >
-              <Spark size={30} color="#FFF3D6" />
+            <View pointerEvents="none" style={styles.hubLayer}>
+              <View
+                style={[styles.hub, { top: hubPosition(commander ? count : 2) }]}
+              >
+                <Spark size={30} color="#FFF3D6" />
+              </View>
             </View>
           </View>
           <View style={ui.row}>
@@ -415,9 +418,14 @@ const styles = StyleSheet.create({
     minHeight: 255,
     backgroundColor: boardBlack,
     borderRadius: 21,
-    padding: 4,
-    gap: 4,
+    padding: previewGap,
+    gap: previewGap,
     marginHorizontal: 4,
+  },
+  // CommanderGrid measures seat fractions from the midpoint of each gutter.
+  hubLayer: {
+    position: "absolute",
+    inset: previewGap / 2,
   },
   hub: {
     position: "absolute",
