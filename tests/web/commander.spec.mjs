@@ -24,7 +24,7 @@ test("damage follows its source, both exits work and the match survives reload",
   await button("Match options").click();
   await button("Home").click();
   await button("Go home").click();
-  await page.getByRole("radio", { name: /Duel/ }).click();
+  await page.getByRole("switch", { name: "Commander" }).click();
   await button("Continue match").click();
   await expect(map).toHaveAccessibleName(/Mint 1/);
   await map.click();
@@ -105,14 +105,14 @@ test("life controls reach both ends of a portrait phone", async ({ page }) => {
   await expect(totals).toHaveCount(2);
 });
 
-for (const count of [3, 5, 6]) {
+for (const count of [2, 3, 5, 6]) {
   test(`${count} players keep their preview seats through dice, damage and reload`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/");
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await page.getByRole("radio", { name: /Commander/ }).click();
+    await page.getByRole("switch", { name: "Commander" }).click();
     await button(/4 players/).click();
     await button(String(count)).click();
     await button(/Starting life/).click();
@@ -131,7 +131,8 @@ for (const count of [3, 5, 6]) {
     await button("Got it").click();
     const map = button(/^Gold, Commander damage/);
     const box = await map.boundingBox();
-    if (count === 6) expect(box.x).toBeLessThan(80);
+    if (count === 2) expect(box.y).toBeLessThan(320);
+    else if (count === 6) expect(box.x).toBeLessThan(80);
     else expect(box.y).toBeGreaterThan(500);
     await map.click();
     const add = button(/, Add commander damage$/);

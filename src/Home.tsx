@@ -198,42 +198,29 @@ export function Home({
               <Icon name="settings" color={theme.text} size={21} />
             </Button>
           </View>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={t.mode}
-            style={{
-              flexDirection: "row",
-              padding: 4,
-              backgroundColor: theme.panel,
-              borderRadius: 28,
-            }}
+          <Button
+            accessibilityRole="switch"
+            accessibilityLabel="Commander"
+            aria-checked={commander}
+            onPress={() => selectCommander(!commander)}
+            style={{ ...panel, paddingHorizontal: 16 }}
           >
-            {[false, true].map((c) => {
-              const active = commander === c,
-                color = active ? theme.primary : theme.text,
-                name = c ? "Commander" : t.duel;
-              return (
-                <Button
-                  key={name}
-                  accessibilityRole="radio"
-                  aria-checked={active}
-                  accessibilityLabel={name + ", " + players(c ? count : 2)}
-                  onPress={() => selectCommander(c)}
-                  style={{
-                    ...ui.action,
-                    flex: 1,
-                    minHeight: 44,
-                    paddingHorizontal: 3,
-                    gap: 5,
-                    backgroundColor: active ? theme.background : "transparent",
-                  }}
-                >
-                  <Icon name={c ? "crown" : "users"} color={color} size={19} />
-                  <Text style={[label, { color, flexShrink: 1 }]}>{name}</Text>
-                </Button>
-              );
-            })}
-          </View>
+            <Icon name="crown" color={theme.text} size={19} />
+            <Text style={[ui.label, { flex: 1, color: theme.text }]}>
+              Commander
+            </Text>
+            <View
+              style={[
+                styles.track,
+                {
+                  backgroundColor: commander ? theme.primary : theme.muted,
+                  alignItems: commander ? "flex-end" : "flex-start",
+                },
+              ]}
+            >
+              <View style={[styles.thumb, { backgroundColor: theme.background }]} />
+            </View>
+          </Button>
           <View style={styles.preview}>
             {commander ? (
               <CommanderGrid
@@ -413,6 +400,8 @@ export function Home({
   );
 }
 const styles = StyleSheet.create({
+  track: { width: 46, padding: 3, borderRadius: 14 },
+  thumb: { width: 21, height: 21, borderRadius: 11 },
   preview: {
     flexGrow: 1,
     minHeight: 255,

@@ -15,7 +15,7 @@ const settings = z.object({
 const result = z.union([z.literal(0), z.literal(1), z.literal("draw")]);
 export const commanderSeats = [0, 1, 2, 3, 4, 5] as const;
 export type CommanderSeat = (typeof commanderSeats)[number];
-export const counts = [3, 4, 5, 6] as const;
+export const counts = [2, 3, 4, 5, 6] as const;
 export type Count = (typeof counts)[number];
 export const palette = pairs.flat();
 export type Color = (typeof palette)[number];
@@ -94,7 +94,7 @@ const commanderMatch = z
     mode: z.literal("commander"),
     status: z.array(playerStatus).default(() => emptyStatus(4)),
     startingLife: settings.shape.life,
-    life: z.array(z.int()).min(3).max(6),
+    life: z.array(z.int()).min(2).max(6),
     colors: colors.default(() => commanderColors.slice(0, 4)),
     damage: z.array(z.array(z.int().nonnegative())),
     winner: commanderResult.optional(),
@@ -167,10 +167,15 @@ export const saved = z.object({
   language: z.enum(["ca", "es", "en"]),
   mode: z.enum(["duel", "commander"]).default("duel"),
   count: z.literal(counts).default(4),
-  commanderLife: settings.shape.life.default(40),
+  commanderLife: settings.shape.life.optional(),
+  lifeByCount: z.record(z.string(), settings.shape.life).optional(),
   match: game.nullable(),
   paused: game.optional(),
-});
+}).transform(({ commanderLife, lifeByCount, ...data }) => ({
+  ...data,
+  // Earlier saves stored one life total for the selected Commander table.
+  lifeByCount: lifeByCount ?? (commanderLife ? { [data.count]: commanderLife } : {}),
+}));
 export type Saved = z.infer<typeof saved>;
 export type Settings = Saved["settings"];
 export type Match = z.infer<typeof match>;
@@ -192,7 +197,7 @@ export function rollForStart({
   random = Math.random,
 }: {
   dice: DiceMode;
-  count?: 2 | Count;
+  count?: Count;
   random?: () => number;
 }): DiceRoll {
   const sides = dice === "d20" ? 20 : 6;

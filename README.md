@@ -2,8 +2,8 @@
 
 Espurna is a Magic: The Gathering life counter for phones and tablets. It’s available in Catalan, Spanish, and English.
 
-- **Duel** supports single games and best-of-three matches.
-- **Commander** supports three to six players. Tap the map below your life total to track damage from each commander. Espurna adjusts your life automatically and flags 21 damage from a single commander.
+- Leave **Commander** off for a two-player game or best-of-three match starting at 20 life.
+- Turn **Commander** on for two to six players. Each table size starts at 40 life and remembers its own custom starting total. Tap the map below your life total to track damage from each commander. Espurna adjusts your life automatically and flags 21 damage from a single commander.
 
 Tap a life control to change your total by one, or hold it to change it by ten. Tap the center spark to view history, record a result, or open settings.
 

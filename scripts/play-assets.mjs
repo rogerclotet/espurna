@@ -75,7 +75,7 @@ async function capture(browser, locale, [device, width, height, deviceScaleFacto
   await snap("04-options");
   await button(t.home).click();
   await button(t.goHome).click();
-  await page.getByRole("radio", { name: /Commander/ }).click();
+  await page.getByRole("switch", { name: "Commander" }).click();
   const colors = Object.values(t.colors);
   for(const [index,color] of colors.slice(0,4).entries()){
     await page.getByRole("button",{name:new RegExp("^"+t.color+" "+(index+1)+",")}).click();

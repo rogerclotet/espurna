@@ -2,8 +2,6 @@ const en = {
   privacy: "Privacy policy",
   privacyText:
     "Espurna saves your match and preferences on this device until you clear app data. Device backups may include them. Espurna sends no personal data to us or third parties. Privacy questions? roger@clotet.dev",
-  mode: "Game mode",
-  duel: "Duel",
   players: "players",
   playerCount: "Players",
   unit: "life",
@@ -100,8 +98,6 @@ const ca: Strings = {
   privacy: "Política de privadesa",
   privacyText:
     "Espurna desa la partida i les preferències en aquest dispositiu fins que esborris les dades de l’aplicació. Les còpies de seguretat poden incloure-les. Espurna no ens envia dades personals ni les envia a tercers. Consultes sobre privadesa a roger@clotet.dev",
-  mode: "Mode de joc",
-  duel: "Duel",
   players: "jugadors",
   playerCount: "Jugadors",
   unit: "vides",
@@ -197,8 +193,6 @@ const es: Strings = {
   privacy: "Política de privacidad",
   privacyText:
     "Espurna guarda la partida y las preferencias en este dispositivo hasta que borres los datos de la aplicación. Las copias de seguridad pueden incluirlos. Espurna no nos envía datos personales ni los envía a terceros. Consultas sobre privacidad en roger@clotet.dev",
-  mode: "Modo de juego",
-  duel: "Duelo",
   players: "jugadores",
   playerCount: "Jugadores",
   unit: "vidas",

@@ -48,12 +48,11 @@ for (const {
 
     test("Commander starts a four-player match", async ({ page }) => {
       await page.goto("/");
-      const commander = page.getByLabel(`Commander, ${players}`, {
-        exact: true,
-      });
-      await expect(commander).toBeVisible();
+      const commander = page.getByRole("switch", { name: "Commander" });
+      await expect(commander).not.toBeChecked();
       await commander.click();
-      await expect(commander).toHaveAttribute("aria-checked", "true");
+      await expect(commander).toBeChecked();
+      await expect(page.getByRole("button", { name: players })).toBeVisible();
       await page.getByRole("button", { name: start, exact: true }).click();
       await expect(page.getByText("40", { exact: true })).toHaveCount(4);
     });
@@ -92,13 +91,13 @@ test("setup remembers the format and separate rules, and swaps occupied colors",
   await page.goto("/");
   await button(/Starting life/).click();
   await button("25").click();
-  await page.getByRole("radio", { name: /Commander/ }).click();
+  await page.getByRole("switch", { name: "Commander" }).click();
   await button("4 players").click();
   await button("6").click();
   await page.reload();
   await expect(button("6 players")).toBeVisible();
   await expect(page.getByText("40", { exact: true })).toHaveCount(6);
-  await page.getByRole("radio", { name: /Duel/ }).click();
+  await page.getByRole("switch", { name: "Commander" }).click();
   await expect(page.getByText("25", { exact: true })).toHaveCount(2);
   const a = button(/^Seat color 1,/),
     b = button(/^Seat color 2,/);
@@ -115,4 +114,22 @@ test("setup remembers the format and separate rules, and swaps occupied colors",
   await expect(button(/, Add life$/).first()).toHaveAccessibleName(
     first + ", Add life",
   );
+});
+
+test("Commander remembers custom life separately for each table size", async ({ page }) => {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.getByRole("switch", { name: "Commander" }).click();
+  await button("4 players").click();
+  await button("2").click();
+  await expect(page.getByText("40", { exact: true })).toHaveCount(2);
+  await button(/Starting life/).click();
+  await button("30").click();
+  await button("2 players").click();
+  await button("3").click();
+  await expect(page.getByText("40", { exact: true })).toHaveCount(3);
+  await page.reload();
+  await button("3 players").click();
+  await button("2").click();
+  await expect(page.getByText("30", { exact: true })).toHaveCount(2);
 });
