@@ -1,5 +1,6 @@
 export async function configureCommander(page) {
-  await page.getByRole("radio", { name: /Commander/ }).click();
+  const toggle = page.getByRole("switch", { name: "Commander" });
+  if (!(await toggle.isChecked())) await toggle.click();
   // Give the interaction tests a known seating order regardless of the shuffle.
   for (const [index, color] of ["Lime", "Lilac", "Peach", "Mint"].entries()) {
     await page

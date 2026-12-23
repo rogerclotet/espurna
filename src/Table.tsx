@@ -11,6 +11,12 @@ function rowHeight(count: number) {
 
 // Portrait coordinates. Seat IDs keep the original four-player save order.
 export function layout(count: number) {
+  if (count === 2) {
+    return [
+      { seat: 0, x: 0, y: 0.5, w: 1, h: 0.5, direction: "up" },
+      { seat: 1, x: 0, y: 0, w: 1, h: 0.5, direction: "down" },
+    ] as const;
+  }
   const sides = Math.floor(count / 2);
   const height = rowHeight(count);
   return commanderSeats.slice(0, count).map((seat) => {
@@ -44,7 +50,7 @@ export function CommanderGrid({
     seat: CommanderSeat,
     width: number,
     height: number,
-    direction: "left" | "right" | "up",
+    direction: "left" | "right" | "up" | "down",
   ) => ReactNode;
 }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -58,11 +64,13 @@ export function CommanderGrid({
         layout(count).map(({ seat, x, y, w, h, direction }) => {
           const W = size.width + gap,
             H = size.height + gap;
-          const vertical = direction === "up";
+          const vertical = direction === "up" || direction === "down";
           const width = (vertical ? w * W : h * H) - gap,
             height = (vertical ? h * H : w * W) - gap;
           const rotate = vertical
-            ? "0deg"
+            ? direction === "down"
+              ? "180deg"
+              : "0deg"
             : direction === "left"
               ? "-90deg"
               : "90deg";

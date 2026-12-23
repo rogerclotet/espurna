@@ -174,7 +174,7 @@ export function DiceOverlay({
         phase: "rolling",
         players: rollForStart({
           dice: roll.dice,
-          count: roll.players.length as 2 | Count,
+          count: roll.players.length as Count,
         }).players,
       });
     };

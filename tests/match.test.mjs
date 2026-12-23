@@ -200,7 +200,7 @@ test("legacy saves initialize counters and duel games clear poison", () => {
 });
 
 test("Commander keeps each table's seats, counters, colors and history together", () => {
-  for (const count of [3, 4, 5, 6]) {
+  for (const count of [2, 3, 4, 5, 6]) {
     const last = count - 1;
     const game = adjustCommander(newCommander(40, count), 0, 3, last);
     const match = adjustStatus(game, last, "tax", 1);
@@ -238,4 +238,16 @@ test("legacy Commander tables restore their original colors and player count", (
   });
   assert.equal(restored.count, 4);
   assert.deepEqual(restored.match.colors, colors);
+});
+
+test("legacy Commander life applies to the saved table size", () => {
+  const restored = saved.parse({
+    language: "en",
+    settings: { life: 20, bestOf: 1 },
+    count: 5,
+    commanderLife: 35,
+    match: null,
+  });
+  assert.deepEqual(restored.lifeByCount, { 5: 35 });
+  assert.deepEqual(saved.parse(restored), restored);
 });

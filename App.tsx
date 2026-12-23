@@ -84,7 +84,7 @@ function initial(): Saved {
     helpSeen: [],
     haptics: true,
     mode: "duel",
-    commanderLife: 40,
+    lifeByCount: {},
     count: 4,
     settings: { life: 20, bestOf: 1 },
     appearance: "system",
@@ -162,6 +162,7 @@ export function Counter({
   const { language, settings, dice } = data;
   const commander = data.match && "mode" in data.match ? data.match : null;
   const match = data.match && "results" in data.match ? data.match : null;
+  const commanderLife = data.lifeByCount[data.count] ?? 40;
   const isCommander = data.mode === "commander";
   const [target, setTarget] = useState<CommanderSeat | null>(null);
   const [statusSeat, setStatusSeat] = useState<CommanderSeat | null>(null);
@@ -280,7 +281,7 @@ export function Counter({
       paused: undefined,
       match: isCommander
         ? newCommander(
-            data.commanderLife,
+            commanderLife,
             data.count,
             commander?.colors ?? colors,
           )
@@ -300,7 +301,7 @@ export function Counter({
       ...("mode" in game
         ? {
             mode: game.mode,
-            commanderLife: game.startingLife,
+            lifeByCount: { ...data.lifeByCount, [game.life.length]: game.startingLife },
             count: game.life.length as Saved["count"],
           }
         : { mode: "duel", settings: game.settings }),
@@ -750,12 +751,15 @@ export function Counter({
                 setData({ ...data, mode: enabled ? "commander" : "duel" })
               }
               settings={
-                isCommander ? { bestOf: 1, life: data.commanderLife } : settings
+                isCommander ? { bestOf: 1, life: commanderLife } : settings
               }
               change={(settings) =>
                 setData((prev) =>
                   isCommander
-                    ? { ...prev, commanderLife: settings.life }
+                    ? {
+                        ...prev,
+                        lifeByCount: { ...prev.lifeByCount, [prev.count]: settings.life },
+                      }
                     : { ...prev, settings },
                 )
               }

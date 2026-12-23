@@ -39,6 +39,7 @@ export function CommanderBoard({
       <CommanderGrid
         count={count}
         render={(seat, width, height, direction) => {
+          const end = direction === "up" || direction === "down";
           const color = game.colors[seat];
           const name = t.colors[color];
           const props = {
@@ -57,7 +58,7 @@ export function CommanderBoard({
           const size = Math.min(
             150,
             width * 0.32,
-            height * (direction === "up" ? 0.41 : 0.48),
+            height * (end ? 0.41 : 0.48),
             (width * 1.05) / Math.max(3, String(value).length),
           );
           if (!editing && value <= 0) {
@@ -87,7 +88,7 @@ export function CommanderBoard({
               </SwipeZone>
             );
           }
-          const end = direction === "up";
+
           // Use the short edge of the table as a common scale for all seats.
           const scale = Math.max(
             1,
@@ -236,7 +237,9 @@ export function CommanderBoard({
                           ? 1 - y - h
                           : y;
                       const top = end
-                        ? y
+                        ? direction === "down"
+                          ? 1 - y - h
+                          : y
                         : direction === "left"
                           ? x
                           : 1 - x - w;

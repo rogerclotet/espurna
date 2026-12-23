@@ -18,11 +18,11 @@ The build includes the [1024 × 1024 icon](../../assets/icon.png). Check name av
 
 **Paraules clau** cartes,partida,verí,dany,historial,marcador,taula,comandant
 
-Espurna és un comptador de vides per a Magic: The Gathering (MTG). Poseu el dispositiu al mig de la taula per jugar a Commander entre quatre o fer un duel 1v1. Cada jugador veu les seves vides del dret.
+Espurna és un comptador de vides per a Magic: The Gathering (MTG). Poseu el dispositiu al mig de la taula per jugar a Commander de 2 a 6 jugadors o una partida al millor de tres. Cada jugador veu les seves vides del dret.
 
 A Commander, toqueu el mapa de qui rep el dany i indiqueu quin comandant l’ha fet. Espurna resta les vides i compta el dany de cada comandant per separat. Quan un mateix comandant fa 21 punts de dany a un jugador, el mapa ho destaca en vermell. També podeu controlar el cost addicional de cada comandant.
 
-En un duel 1v1, trieu les vides inicials i jugueu una partida o un encontre al millor de tres. Anoteu les victòries i els empats sense perdre de vista el marcador.
+Amb Commander desactivat, trieu les vides inicials i jugueu una partida o un encontre al millor de tres. Anoteu les victòries i els empats sense perdre de vista el marcador.
 
 Toqueu + o − per sumar o restar una vida, o manteniu el botó premut per canviar-ne deu. Feu lliscar el dit cap al centre per ajustar els comptadors de verí. Si dubteu de quantes vides teníeu, toqueu l’espurna central i consulteu l’historial.
 
@@ -38,11 +38,11 @@ Espurna és una aplicació independent i no oficial. No està afiliada, patrocin
 
 **Keywords** cards,tabletop,score,tracker,poison,damage,history,match,tax,multiplayer
 
-Espurna is a life counter for Magic: The Gathering (MTG). Put one device in the middle of the table for four-player Commander or a 1v1 duel. Each player sees their life total right side up.
+Espurna is a life counter for Magic: The Gathering (MTG). Put one device in the middle of the table for Commander with 2 to 6 players or a best-of-three match. Each player sees their life total right side up.
 
 In Commander, tap the defending player’s map and enter damage from the attacking commander. Espurna subtracts life and tracks damage from each commander separately. A red outline shows when one commander has dealt 21 damage to a player. You can also track commander tax for both partners.
 
-For 1v1, choose your starting life and play a single game or a best-of-three match. Record wins and draws as you go, with the score on the table between you.
+With Commander off, choose your starting life and play a single game or a best-of-three match. Record wins and draws as you go, with the score on the table between you.
 
 Tap + or − to change life by one, or hold to change it by ten. Swipe toward the center to track poison counters. Unsure what your life total was last turn? Tap the center spark to check the history of life changes.
 
@@ -58,11 +58,11 @@ Espurna is an independent, unofficial app. It is not affiliated with, sponsored 
 
 **Palabras clave** cartas,partida,veneno,daño,historial,marcador,mesa,comandante
 
-Espurna es un contador de vidas para Magic: The Gathering (MTG). Colocad el dispositivo en el centro de la mesa para jugar a Commander entre cuatro o disputar un duelo 1v1. Cada jugador ve sus vidas desde su lado de la mesa.
+Espurna es un contador de vidas para Magic: The Gathering (MTG). Colocad el dispositivo en el centro de la mesa para jugar a Commander de 2 a 6 jugadores o un encuentro al mejor de tres. Cada jugador ve sus vidas desde su lado de la mesa.
 
 En Commander, tocad el mapa de quien recibe el daño e indicad qué comandante lo ha causado. Espurna resta las vidas y lleva la cuenta del daño de cada comandante por separado. Cuando un mismo comandante hace 21 puntos de daño a un jugador, el mapa lo indica en rojo. También podéis controlar el coste adicional de cada comandante.
 
-En un duelo 1v1, elegid las vidas iniciales y jugad una partida o un encuentro al mejor de tres. Anotad las victorias y los empates sin perder de vista el marcador.
+Con Commander desactivado, elegid las vidas iniciales y jugad una partida o un encuentro al mejor de tres. Anotad las victorias y los empates sin perder de vista el marcador.
 
 Tocad + o − para sumar o restar una vida, o mantened pulsado el botón para cambiar el total de diez en diez. Deslizad el dedo hacia el centro para ajustar los contadores de veneno. Si dudáis de cuántas vidas teníais, tocad la chispa central y consultad el historial.
 
@@ -72,7 +72,7 @@ Espurna es una aplicación independiente y no oficial. No está afiliada a Wizar
 
 ## Review notes
 
-Espurna tracks life for physical card games. No sign-in or network connection is required. Choose Commander, tap Start match and dismiss the guide. Tap the defending player’s map and adjust an opposing tile to see damage and life update together. Tap the center × to return. Swipe toward the center to see poison and commander tax. Tap the center spark for History. To try 1v1, return Home and select Duel.
+Espurna tracks life for physical card games. No sign-in or network connection is required. Turn on Commander, tap Start without rolling and dismiss the guide. Tap the defending player’s map and adjust an opposing tile to see damage and life update together. Tap the center × to return. Swipe toward the center to see poison and commander tax. Tap the center spark for History. For 1v1 Commander, choose 2 players under Commander. For a two-player match without Commander tracking, turn Commander off.
 
 ## Regenerate
 
