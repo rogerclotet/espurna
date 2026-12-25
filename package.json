@@ -41,5 +41,13 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:web": "playwright test"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "react-native-svg@15.16.0": {
+      "css-select": "7.0.0"
+    },
+    "@expo/fingerprint@0.22.0": {
+      "minimatch": "11.0.24"
+    }
+  }
 }
