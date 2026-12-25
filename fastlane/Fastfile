@@ -30,6 +30,18 @@ def verify_ipa
     actual == [BUNDLE_ID, VERSION, BUILD_NUMBER]
 end
 
+def listing_options(scope)
+  root = File.join(ENV.fetch("RUNNER_TEMP"), "apple-listing")
+  {
+    metadata_path: File.join(root, "metadata"),
+    skip_metadata: scope == "screenshots",
+    app_review_information: scope == "screenshots" ? {} : { notes: File.read(File.join(root, "notes.txt")) },
+    screenshots_path: File.join(root, "screenshots"),
+    skip_screenshots: scope == "metadata",
+    overwrite_screenshots: scope != "metadata",
+  }
+end
+
 platform :ios do
   desc "Build an App Store distribution IPA"
   lane :build_store do
@@ -85,11 +97,7 @@ platform :ios do
     delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"]) if ENV["MATCH_KEYCHAIN_NAME"]
   end
 
-  desc "Upload to TestFlight and submit only production releases to App Review"
-  lane :submit_store do
-    track = required_env("IOS_TRACK")
-    UI.user_error!("Invalid iOS track") unless %w[internal production].include?(track)
-    verify_ipa
+  private_lane :listing_credentials do
     key = app_store_connect_api_key(
       key_id: required_env("ASC_KEY_ID"),
       issuer_id: required_env("ASC_ISSUER_ID"),
@@ -98,6 +106,42 @@ platform :ios do
     )
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     UI.user_error!("Create the App Store Connect record for #{BUNDLE_ID}") unless app
+
+    [key, app]
+  end
+
+  desc "Sync the editable iOS listing without uploading a build or submitting it"
+  lane :sync_listing do
+    scope = required_env("LISTING_SCOPE")
+    UI.user_error!("Invalid listing scope") unless %w[metadata screenshots both].include?(scope)
+    key, app = listing_credentials
+    draft = app.get_edit_app_store_version(platform: "IOS")
+    unless draft && (draft.app_version_state || draft.app_store_state) == "PREPARE_FOR_SUBMISSION"
+      UI.user_error!("Prepare an editable iOS draft in App Store Connect first")
+    end
+    if app.get_in_progress_review_submission(platform: "IOS")
+      UI.user_error!("Finish the current App Review submission first")
+    end
+    UI.message("Syncing #{scope} to iOS draft #{draft.version_string}")
+    upload_to_app_store(
+      api_key: key,
+      app_identifier: BUNDLE_ID,
+      app_version: draft.version_string,
+      skip_app_version_update: true,
+      skip_binary_upload: true,
+      **listing_options(scope),
+      run_precheck_before_submit: false,
+      submit_for_review: false,
+      force: true
+    )
+  end
+
+  desc "Upload to TestFlight and submit only production releases to App Review"
+  lane :submit_store do
+    track = required_env("IOS_TRACK")
+    UI.user_error!("Invalid iOS track") unless %w[internal production].include?(track)
+    verify_ipa
+    key, app = listing_credentials
 
     build = Spaceship::ConnectAPI::Build.all(
       app_id: app.id, version: VERSION, build_number: BUILD_NUMBER, platform: "IOS"
@@ -143,26 +187,30 @@ platform :ios do
     end
     editable = app.get_edit_app_store_version(platform: "IOS")
     if editable && editable.version_string != VERSION
-      UI.user_error!("App Store Connect has an editable version #{editable.version_string}. Resolve it before submitting #{VERSION}.")
+      # Deliver updates the existing draft in place before selecting BUILD_NUMBER.
+      # Fastlane's editable list also includes rejected and waiting-for-review versions.
+      state = editable.app_version_state || editable.app_store_state
+      unless state == "PREPARE_FOR_SUBMISSION" && Gem::Version.new(editable.version_string) < Gem::Version.new(VERSION)
+        UI.user_error!("Cannot advance App Store version #{editable.version_string} (#{state}) to #{VERSION}. Check App Store Connect.")
+      end
+      UI.message("Advancing App Store draft #{editable.version_string} to #{VERSION}")
     end
 
     notes = JSON.parse(File.read(File.join(ENV.fetch("RUNNER_TEMP"), "release-notes.json")))
 
-    Dir.mktmpdir("espurna-metadata") do |metadata|
-      upload_to_app_store(
-        api_key: key,
-        app_identifier: BUNDLE_ID,
-        app_version: VERSION,
-        build_number: BUILD_NUMBER,
-        skip_binary_upload: true,
-        skip_screenshots: true,
-        metadata_path: metadata,
-        release_notes: notes,
-        force: true,
-        run_precheck_before_submit: false,
-        automatic_release: true,
-        submit_for_review: true
-      )
-    end
+    upload_to_app_store(
+      api_key: key,
+      app_identifier: BUNDLE_ID,
+      app_version: VERSION,
+      build_number: BUILD_NUMBER,
+      skip_binary_upload: true,
+      skip_app_version_update: false,
+      **listing_options("both"),
+      release_notes: notes,
+      force: true,
+      run_precheck_before_submit: false,
+      automatic_release: true,
+      submit_for_review: true
+    )
   end
 end

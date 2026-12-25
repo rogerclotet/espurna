@@ -4,7 +4,7 @@ set -euo pipefail
 derived="$PWD/ios/build/screenshots"
 xcodebuild -workspace ios/Espurna.xcworkspace -scheme Espurna -configuration Release \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
-  ARCHS=arm64 ENTRY_FILE="$PWD/scripts/ios-snapshots.tsx" build
+  ARCHS=arm64 ENTRY_FILE="$PWD/scripts/store-snapshots.tsx" build
 
 app="$derived/Build/Products/Release-iphonesimulator/Espurna.app"
 simulator=""

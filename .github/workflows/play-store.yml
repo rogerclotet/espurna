@@ -89,7 +89,7 @@ jobs:
     if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: play-${{ needs.build.outputs.track }}
     concurrency:
       group: play-publisher
@@ -101,6 +101,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Validate release listing assets
+        if: needs.build.outputs.track == 'production'
+        run: python3 -B -m unittest discover -s tests -p 'test_store_assets.py'
       - name: Read store notes from the GitHub Release
         if: github.event_name == 'release'
         env:
