@@ -47,3 +47,6 @@ espurna-app-store.ipa
 /fastlane/README.md
 /fastlane/report.xml
 .context/
+
+# Python release tooling
+__pycache__/

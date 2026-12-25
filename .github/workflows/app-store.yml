@@ -76,7 +76,7 @@ jobs:
     if: github.event_name == 'release'
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: app-store-${{ needs.build.outputs.track }}
     env:
       FASTLANE_SKIP_UPDATE_CHECK: '1'
@@ -93,6 +93,12 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
+      - name: Validate release listing assets
+        if: needs.build.outputs.track == 'production'
+        run: python3 -B -m unittest discover -s tests -p 'test_store_assets.py'
+      - name: Prepare metadata and screenshots from the release tag
+        if: needs.build.outputs.track == 'production'
+        run: python3 -B scripts/store_listings.py prepare-apple both
       - name: Read store notes from the GitHub Release
         if: needs.build.outputs.track == 'production'
         env:
