@@ -43,7 +43,7 @@ Apple updates the draft, replaces screenshots for the three locales and submits 
 ## Both stores
 
 - [ ] Confirm account verification, agreements, seller and support contacts, EU trader declarations where applicable, pricing, countries and release timing. Check rights to names, artwork and fonts, including references to Magic and MTG.
-- [ ] Triage the seven npm audit findings (two high, five moderate on the checked lockfile). Check exposure in shipped code and retest any dependency changes.
+- [x] Cleared seven npm audit findings with version-specific overrides for `css-select` under `react-native-svg` and `minimatch` under `@expo/fingerprint`. Espurna renders local SVG shapes and Expo uses the glob matcher for project fingerprinting. Recheck the overrides when upgrading either parent and remove them when upstream supports patched versions.
 - [ ] Test fresh install and upgrade on phones and tablets in each language. Check light and dark themes, offline play, dice, 1v1, best of three, 2–6 player Commander, damage, tax, poison, history, saved starting life and resuming after restart.
 - [ ] Review the tagged listing files before publishing. For console-only releases, run the manual sync or upload the assets yourself. Preview each localization and confirm links, order, cropping and legibility.
 
@@ -70,7 +70,7 @@ Apple updates the draft, replaces screenshots for the three locales and submits 
 - [ ] Verify GitHub Actions can authenticate through the `play-production` workload identity provider. Review tag restrictions and approval rules for both environments. Only branch policies were visible for Play production.
 - [ ] Merge the candidate into main. Choose a fresh, increasing `vMAJOR.MINOR.PATCH` tag on main. CI uses the workflow run number on iOS and derives Android codes from the tag. A manual workflow dispatch only builds. A GitHub prerelease always targets internal testing.
 - [ ] Save any listing edits before releasing. Internal TestFlight uploads leave the listing alone. On production, Fastlane creates a version if needed or advances an older **Prepare for Submission** draft in place to the tag version, then selects the workflow’s build. Resolve newer drafts, mismatched review states or active reviews in App Store Connect first.
-- [ ] Prepare GitHub Release sections headed `## ca`, `## en-US` and `## es-ES`, each at most 500 UTF-16 units. Check for pending Play edits or an existing Apple review.
+- [ ] Review the GitHub Release body. Both workflows extract store notes automatically. Without locale headings, the cleaned body becomes English only. For translations use `## ca`, `## en-US` and `## es-ES` sections. Keep each locale within 500 UTF-16 code units. Check for pending Play edits or an existing Apple review.
 - [x] Set and verified both GitHub repository variables `IOS_RELEASE_TRACK` and `PLAY_RELEASE_TRACK` as `production`. An unset or internal track sends that store’s build to internal testing.
 - [ ] Publish a full GitHub Release only when both stores are ready. Apple requests **automatic release after approval** and Play requests a **full rollout**.
 - [ ] Follow both workflow logs and store review messages. After approval, complete any manual release steps, check live listings in all languages, install from each storefront and monitor crashes, Android vitals and support email.
