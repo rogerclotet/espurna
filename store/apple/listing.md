@@ -78,9 +78,19 @@ Espurna es una aplicación independiente y no oficial. No está afiliada a Wizar
 
 ## Review notes
 
-Espurna tracks life for physical card games. No sign-in or network connection is required. Turn on Commander, choose 2–6 players, tap Start without rolling and dismiss the first-game guide if shown. Tap the defending player’s map and adjust an opposing tile to see damage and life update together. Tap × to return. Swipe toward the center to see poison and commander tax. Tap the center spark for History. For 1v1 Commander, choose 2 players under Commander. For a two-player match without Commander tracking, turn Commander off.
+1. The recording attached to the Guideline 2.1 reply shows Espurna from launch through a typical match on a physical iPad running the latest iPadOS.
+2. Espurna is a free, offline life counter for Magic: The Gathering players. Two to six people can share one device at the table to track life, damage and match results.
+3. Turn on Commander, choose the number of players and tap “Start without rolling”. Tap + or − to adjust life, tap a player’s map to track commander damage, or swipe toward the center for more counters. Tap the center spark for history and match options. No login, internet connection or sample files are needed.
+4. Espurna uses React Native and Expo. Matches are saved locally with AsyncStorage. There are no external services, accounts or shared user content.
+5. Features are the same in all regions. The app supports English, Spanish and Catalan.
+6. Espurna is an independent, unofficial scorekeeper. It provides no regulated services and uses game names only to describe its purpose. It includes no card artwork, card text or card database.
+7. All features are free. There are no in-app purchases, ads or subscriptions.
 
-See the [release checklist](../release.md) before submitting.
+## Guideline 2.1 submission checklist
+
+- Test the submitted build on physical iPhone and iPad hardware. Record the submitted build on a physical device running the latest OS. Start recording on the Home Screen, launch Espurna and follow step 3 above. Show the life total changing alongside commander damage, then show History, resume the match and record a two-player result. No account, shared content or purchase flows apply.
+- Attach the recording to the App Store Connect reply before using the text above. If using a link instead, replace item 1 with the accessible URL in both copies and test it while signed out.
+- Paste all seven items into the reply and App Review Information → Notes. Check that the recording reference still works for future submissions. Fastlane exports the first paragraph under “Review notes”, so keep the numbered lines together without blank lines.
 
 ## Regenerate
 
