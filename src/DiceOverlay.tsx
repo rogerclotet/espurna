@@ -228,14 +228,14 @@ export function DiceOverlay({
     animation.phase === "settled"
       ? seats
           .map(
-            ({ color, faces }) =>
-              `${t.colors[color]} ${t.rolled} ${diceTotal(faces)}.`,
+            ({ seat, color, faces }) =>
+              `${match.names?.[seat] || t.colors[color]} ${t.rolled} ${diceTotal(faces)}.`,
           )
           .join(" ")
       : `${t.rollingDice}.`;
 
   const announcement = starter
-    ? ` ${t.startingPlayer}: ${t.colors[starter.color]}.`
+    ? ` ${t.startingPlayer}: ${match.names?.[starter.seat] || t.colors[starter.color]}.`
     : "";
 
   function zone({ seat, color, faces }: (typeof seats)[number]) {

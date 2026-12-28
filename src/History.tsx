@@ -23,17 +23,18 @@ export function History({
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <View style={styles.row}>
-        {colors.map((color) => (
+        {colors.map((color, seat) => (
           <View
             key={color}
             accessibilityRole="header"
             accessible
-            accessibilityLabel={t.colors[color]}
+            accessibilityLabel={game.names?.[seat] || t.colors[color]}
             style={[styles.header, { backgroundColor: color }]}
           >
-            {width / colors.length >= t.colors[color].length * 7 + 8 && (
+            {(game.names?.[seat] ||
+              width / colors.length >= t.colors[color].length * 7 + 8) && (
               <Text numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
-                {t.colors[color]}
+                {game.names?.[seat] || t.colors[color]}
               </Text>
             )}
           </View>

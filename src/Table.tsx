@@ -51,6 +51,7 @@ export function CommanderGrid({
     width: number,
     height: number,
     direction: "left" | "right" | "up" | "down",
+    nameEdge: "left" | "right",
   ) => ReactNode;
 }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -63,11 +64,18 @@ export function CommanderGrid({
         size.height > gap &&
         layout(count).map((tile) => {
           const { seat, direction } = tile;
+          // A side seat's local right points up on the right bank and down on the left.
+          const center = tile.y + tile.h / 2;
+          const nameEdge =
+            (direction === "left" && center < 0.5) ||
+            (direction === "right" && center > 0.5)
+              ? "right"
+              : "left";
           const frame = seatFrame(tile, size, gap);
           const { width, height } = frame;
           return (
             <View key={seat} style={frame}>
-              {render(seat, width, height, direction)}
+              {render(seat, width, height, direction, nameEdge)}
             </View>
           );
         })}

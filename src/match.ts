@@ -80,7 +80,10 @@ const statuses = (count: number) =>
     .length(count)
     .default(() => emptyStatus(count));
 
+const names = z.array(z.string().trim()).max(6).optional();
+
 const match = z.object({
+  names,
   history: z
     .array(
       change.extend({
@@ -103,6 +106,7 @@ const match = z.object({
 const commanderMatch = z
   .object({
     history,
+    names,
     monarch: holder,
     initiative: holder,
     journeys: z.array(journey.nullable()).default([]),
@@ -135,6 +139,7 @@ export function newCommander(
   startingLife: number,
   count: Count = 4,
   palette: readonly Color[] = commanderColors,
+  names?: string[],
 ): CommanderMatch {
   const seats = commanderSeats.slice(0, count);
   return {
@@ -145,6 +150,7 @@ export function newCommander(
     journeys: [],
     startingLife,
     colors: palette.slice(0, count),
+    names: names?.slice(0, count),
     status: emptyStatus(count),
     life: seats.map(() => startingLife),
     damage: seats.map(() => seats.map(() => 0)),
@@ -237,6 +243,7 @@ export function canResume(game: Match | CommanderMatch) {
 export const saved = z
   .object({
     settings,
+    names,
     helpSeen: z.array(z.enum(["duel", "commander"])).default([]),
     haptics: z.boolean().default(true),
     appearance: z.enum(appearances).default("system"),
@@ -297,9 +304,14 @@ export function seatColor(match: Match, seat: Seat) {
   );
 }
 
-export function newMatch(settings: Settings, colors?: Color[]): Match {
+export function newMatch(
+  settings: Settings,
+  colors?: Color[],
+  names?: string[],
+): Match {
   return {
     settings,
+    names: names?.slice(0, 2),
     ...(colors && { colors: colors.slice(0, 2) }),
     status: emptyStatus(2),
     life: [settings.life, settings.life],
