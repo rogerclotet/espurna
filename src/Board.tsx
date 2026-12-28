@@ -1,3 +1,4 @@
+import { PlayerName } from "./PlayerName";
 import { StatusButton, SwipeZone, type StatusControls } from "./PlayerStatus";
 import { CounterButton, RecentChange, Skull } from "./CounterControls";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -71,13 +72,14 @@ function PlayerZone({
   const t = strings[language];
   const insets = useSafeAreaInsets();
   const color = seatColor(match, seat);
+  const name = match.names?.[seat] || t.colors[color];
   const out = match.life[seat] <= 0;
   const player = match.status[seat];
   const poisoned = player.poison >= poisonLimit;
   const props = {
     controls: status,
     seat,
-    name: t.colors[color],
+    name,
     language,
     player,
   };
@@ -96,9 +98,13 @@ function PlayerZone({
         },
       ]}
     >
+      <PlayerName
+        name={match.names?.[seat]}
+        inset={seat === 1 ? insets.top : insets.bottom}
+      />
       {out ? (
         <Skull
-          label={t.colors[color] + ", " + t.inc}
+          label={name + ", " + t.inc}
           size={numberSize * 0.72}
           restore={(amount) => adjust(seat, amount)}
         />
@@ -119,7 +125,7 @@ function PlayerZone({
               <CounterButton
                 key={step}
                 step={step}
-                label={t.colors[color] + ", " + (step > 0 ? t.inc : t.dec)}
+                label={name + ", " + (step > 0 ? t.inc : t.dec)}
                 hint={step > 0 ? t.holdAdd : t.holdRemove}
                 adjust={(delta) => adjust(seat, delta)}
               />
@@ -173,7 +179,7 @@ function PlayerZone({
       {match.settings.bestOf === 3 && (
         <Text
           pointerEvents="none"
-          accessibilityLabel={`${t.colors[color]}, ${t.gamesWon}: ${wins}`}
+          accessibilityLabel={`${name}, ${t.gamesWon}: ${wins}`}
           style={[styles.winCount, seat === 1 ? { left: 18 } : { right: 18 }]}
         >
           {wins}

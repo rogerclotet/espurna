@@ -221,7 +221,11 @@ export function Tokens({ game, language, open, transfer }: Props) {
                   left: 0,
                   width: split ? width : space,
                   paddingHorizontal: split ? (space - d) / 2 : 0,
-                  bottom: Math.max(4, height * 0.17 - d / 2),
+                  // Leave the bottom edge free for the seat name.
+                  bottom: Math.max(
+                    game.names?.[seat] ? 36 : 4,
+                    height * 0.17 - d / 2,
+                  ),
                   justifyContent: split ? "space-between" : "center",
                   flexDirection: "row",
                 }}
@@ -237,7 +241,11 @@ export function Tokens({ game, language, open, transfer }: Props) {
                     <Handle
                       kind={kind}
                       size={d}
-                      label={t.colors[game.colors[seat]] + ", " + t[kind]}
+                      label={
+                        (game.names?.[seat] || t.colors[game.colors[seat]]) +
+                        ", " +
+                        t[kind]
+                      }
                       hint={kind === "dungeon" ? "" : t.transfer}
                       tap={() => open(kind, seat)}
                       move={(p) => {

@@ -1,3 +1,4 @@
+import { PlayerName } from "./PlayerName";
 import { Tokens, type Mechanic } from "./Tokens";
 import { activeJourney, type Role } from "./match";
 import { StatusButton, SwipeZone, type StatusControls } from "./PlayerStatus";
@@ -44,10 +45,19 @@ export function CommanderBoard({
     <View style={{ flex: 1, backgroundColor: boardBlack }}>
       <CommanderGrid
         count={count}
-        render={(seat, width, height, direction) => {
+        render={(seat, width, height, direction, nameEdge) => {
           const end = direction === "up" || direction === "down";
           const color = game.colors[seat];
-          const name = t.colors[color];
+          const name = game.names?.[seat] || t.colors[color];
+          const { scale, mapWidth } = damageLayout(width, height, end, count);
+          const nameOnRight = nameEdge === "right" && !!game.names?.[seat];
+          const watermark = (
+            <PlayerName
+              name={game.names?.[seat]}
+              edge={nameEdge}
+              availableWidth={(width - mapWidth) / 2}
+            />
+          );
           const props = {
             controls: status,
             seat,
@@ -83,6 +93,7 @@ export function CommanderBoard({
                   { backgroundColor: "#B8B8B4" },
                 ]}
               >
+                {watermark}
                 <Skull
                   label={name + ", " + (selected ? t.close : t.inc)}
                   size={size * 0.78}
@@ -90,7 +101,13 @@ export function CommanderBoard({
                   close={selected ? close : undefined}
                 />
                 {!selected && (
-                  <View style={{ position: "absolute", bottom: 6, right: 12 }}>
+                  <View
+                    style={{
+                      position: "absolute",
+                      bottom: nameOnRight ? 36 : 6,
+                      right: 12,
+                    }}
+                  >
                     <StatusButton {...props} />
                   </View>
                 )}
@@ -98,8 +115,6 @@ export function CommanderBoard({
             );
           }
 
-          // Use the short edge of the table as a common scale for all seats.
-          const { scale, mapWidth } = damageLayout(width, height, end, count);
           const signSize = Math.min(42, 26 * scale);
           const mapHeight = Math.min(
             height * (end ? 0.45 : 0.38),
@@ -123,6 +138,7 @@ export function CommanderBoard({
                 lethal && styles.flag,
               ]}
             >
+              {watermark}
               {selected ? (
                 <Button
                   style={styles.returnZone}
@@ -225,7 +241,7 @@ export function CommanderBoard({
                         .filter((id) => id !== seat)
                         .map(
                           (id) =>
-                            t.colors[game.colors[id]] +
+                            (game.names?.[id] || t.colors[game.colors[id]]) +
                             " " +
                             game.damage[seat][id],
                         ),
@@ -284,15 +300,17 @@ export function CommanderBoard({
                       );
                     })}
                   </Button>
-                  <View
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      marginLeft: mapWidth / 2 + 4,
-                    }}
-                  >
-                    <StatusButton {...props} />
-                  </View>
+                  {!nameOnRight && (
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: "50%",
+                        marginLeft: mapWidth / 2 + 4,
+                      }}
+                    >
+                      <StatusButton {...props} />
+                    </View>
+                  )}
                 </View>
               ) : (
                 <View pointerEvents="none" style={styles.caption}>
@@ -306,6 +324,18 @@ export function CommanderBoard({
                   >
                     {selected ? t.close : t.damage}
                   </Text>
+                </View>
+              )}
+              {nameOnRight && target === null && (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    marginLeft: mapWidth / 2 + 4,
+                    bottom: 36,
+                  }}
+                >
+                  <StatusButton {...props} />
                 </View>
               )}
             </SwipeZone>

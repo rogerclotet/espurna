@@ -297,6 +297,7 @@ export function Counter({
   function start(roll: DiceRoll | null) {
     Keyboard.dismiss();
     setStatusSeat(null);
+    const names = data.match ? data.match.names : data.names;
     const showHelp = !data.helpSeen.includes(data.mode);
     setBoardRevision((n) => n + 1);
     setData({
@@ -304,10 +305,16 @@ export function Counter({
       helpSeen: showHelp ? [...data.helpSeen, data.mode] : data.helpSeen,
       paused: undefined,
       match: isCommander
-        ? newCommander(commanderLife, data.count, commander?.colors ?? colors)
+        ? newCommander(
+            commanderLife,
+            data.count,
+            commander?.colors ?? colors,
+            names,
+          )
         : newMatch(
             settings,
             match ? [seatColor(match, 0), seatColor(match, 1)] : colors,
+            names,
           ),
     });
     setSheet(roll ? { roll, showHelp } : showHelp ? "help" : null);
@@ -318,6 +325,7 @@ export function Counter({
     Keyboard.dismiss();
     setData({
       ...data,
+      names: "mode" in game === isCommander ? data.names : undefined,
       ...("mode" in game
         ? {
             mode: game.mode,
@@ -352,7 +360,7 @@ export function Counter({
       <Text
         style={{ color: theme === light ? playerTextOnLight[color] : color }}
       >
-        {t.colors[color]}
+        {game.names?.[seat] || t.colors[color]}
       </Text>
     );
   }
@@ -372,7 +380,7 @@ export function Counter({
         <Text
           style={{ color: theme === light ? playerTextOnLight[color] : color }}
         >
-          {t.colors[color]}
+          {commander!.names?.[result] || t.colors[color]}
         </Text>{" "}
         {t.wins}
       </>
@@ -648,7 +656,10 @@ export function Counter({
               <Action
                 primary
                 label={
-                  t.colors[seatColor(match, other(loss.loser))] + " " + t.wins
+                  (match.names?.[other(loss.loser)] ||
+                    t.colors[seatColor(match, other(loss.loser))]) +
+                  " " +
+                  t.wins
                 }
                 onPress={() => report(other(loss.loser))}
               />
@@ -784,9 +795,22 @@ export function Counter({
               setCount={(count) => setData({ ...data, count })}
               colors={colors}
               setColors={setColors}
+              names={data.names ?? []}
+              setName={(seat, name) =>
+                setData((prev) => {
+                  const names = commanderSeats.map((id) =>
+                    id === seat ? name : (prev.names?.[id] ?? ""),
+                  );
+                  return { ...prev, names };
+                })
+              }
               commander={isCommander}
               selectCommander={(enabled) =>
-                setData({ ...data, mode: enabled ? "commander" : "duel" })
+                setData({
+                  ...data,
+                  mode: enabled ? "commander" : "duel",
+                  names: undefined,
+                })
               }
               settings={
                 isCommander ? { bestOf: 1, life: commanderLife } : settings

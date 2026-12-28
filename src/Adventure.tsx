@@ -56,7 +56,9 @@ export function Adventure({
           count={count}
           render={(id) => (
             <Button
-              accessibilityLabel={t.colors[game.colors[id]] + ", " + t[kind]}
+              accessibilityLabel={
+                (game.names?.[id] || t.colors[game.colors[id]]) + ", " + t[kind]
+              }
               onPress={() => select(id)}
               style={{
                 flex: 1,
@@ -70,8 +72,17 @@ export function Adventure({
               }}
             >
               <Token kind={kind} size={46} />
-              <Text style={{ fontFamily: display, fontSize: 25, color: ink }}>
-                {t.colors[game.colors[id]]}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{
+                  fontFamily: display,
+                  fontSize: 25,
+                  color: ink,
+                  maxWidth: "90%",
+                }}
+              >
+                {game.names?.[id] || t.colors[game.colors[id]]}
               </Text>
             </Button>
           )}
@@ -390,7 +401,7 @@ export function Adventure({
                       fontSize: 12,
                     }}
                   >
-                    {t.colors[color]}
+                    {game.names?.[seat] || t.colors[color]}
                   </Text>
                 </View>
                 <Text

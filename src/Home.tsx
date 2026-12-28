@@ -1,3 +1,4 @@
+import { PlayerName } from "./PlayerName";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -34,6 +35,8 @@ type Props = {
   change: (s: Settings) => void;
   count: Count;
   setCount: (n: Count) => void;
+  names: string[];
+  setName: (seat: number, name: string) => void;
   colors: Color[];
   setColors: (colors: Color[]) => void;
   resume?: () => void;
@@ -54,6 +57,8 @@ export function Home({
   setCount,
   colors,
   setColors,
+  names,
+  setName,
   resume,
   start,
   startWithDice,
@@ -69,13 +74,25 @@ export function Home({
   const panel = { ...ui.action, backgroundColor: theme.panel };
   const length = (n: number) => (n === 1 ? t.bo1 : t.bo3);
   const players = (n: number) => n + " " + t.players;
-  function tile(seat: number, size: number) {
+  function applyName(seat: number) {
+    setName(seat, draft.trim());
+    close();
+  }
+  function tile(seat: number, size: number, edge?: "left" | "right") {
     return (
       <Button
         accessibilityLabel={
-          t.color + " " + (seat + 1) + ", " + t.colors[colors[seat]]
+          t.color +
+          " " +
+          (seat + 1) +
+          ", " +
+          t.colors[colors[seat]] +
+          (names[seat] ? ", " + names[seat] : "")
         }
-        onPress={() => setPicker(seat)}
+        onPress={() => {
+          setDraft(names[seat] ?? "");
+          setPicker(seat);
+        }}
         style={{
           flex: 1,
           borderRadius: 17,
@@ -84,6 +101,7 @@ export function Home({
           alignItems: "center",
         }}
       >
+        <PlayerName name={names[seat]} edge={edge} preview />
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -218,7 +236,9 @@ export function Home({
                 },
               ]}
             >
-              <View style={[styles.thumb, { backgroundColor: theme.background }]} />
+              <View
+                style={[styles.thumb, { backgroundColor: theme.background }]}
+              />
             </View>
           </Button>
           <View style={styles.preview}>
@@ -226,8 +246,8 @@ export function Home({
               <CommanderGrid
                 count={count}
                 gap={previewGap}
-                render={(seat, w, h) =>
-                  tile(seat, Math.min(78, w * 0.47, h * 0.65))
+                render={(seat, w, h, _direction, edge) =>
+                  tile(seat, Math.min(78, w * 0.47, h * 0.65), edge)
                 }
               />
             ) : (
@@ -240,7 +260,10 @@ export function Home({
             )}
             <View pointerEvents="none" style={styles.hubLayer}>
               <View
-                style={[styles.hub, { top: hubPosition(commander ? count : 2) }]}
+                style={[
+                  styles.hub,
+                  { top: hubPosition(commander ? count : 2) },
+                ]}
               >
                 <Spark size={30} color="#FFF3D6" />
               </View>
@@ -295,7 +318,7 @@ export function Home({
               <View style={ui.between}>
                 <Text style={[ui.title, { color: theme.text, flexShrink: 1 }]}>
                   {typeof picker === "number"
-                    ? t.color
+                    ? t.player + " " + (picker + 1)
                     : picker === "players"
                       ? t.playerCount
                       : t[picker]}
@@ -309,24 +332,52 @@ export function Home({
                 </Button>
               </View>
               {typeof picker === "number" ? (
-                [0, 4].map((offset) => (
-                  <View key={offset} style={ui.row}>
-                    {palette.slice(offset, offset + 4).map((color) =>
-                      choice(
-                        t.colors[color],
-                        colors[picker] === color,
-                        () => {
-                          const next = [...colors],
-                            other = colors.indexOf(color);
-                          next[other] = colors[picker];
-                          next[picker] = color;
-                          setColors(next);
-                        },
-                        color,
-                      ),
-                    )}
+                <>
+                  <View style={ui.row}>
+                    <TextInput
+                      accessibilityLabel={t.playerName}
+                      placeholder={t.playerName}
+                      placeholderTextColor={theme.muted}
+                      value={draft}
+                      onChangeText={setDraft}
+                      onSubmitEditing={() => applyName(picker)}
+                      returnKeyType="done"
+                      autoCorrect={false}
+                      style={[
+                        styles.input,
+                        { borderColor: theme.line, color: theme.text },
+                      ]}
+                    />
+                    <Button
+                      style={{ ...panel, backgroundColor: theme.primary }}
+                      onPress={() => applyName(picker)}
+                    >
+                      <Text style={[label, { color: theme.onPrimary }]}>
+                        {t.apply}
+                      </Text>
+                    </Button>
                   </View>
-                ))
+                  <Text style={label}>{t.color}</Text>
+                  {[0, 4].map((offset) => (
+                    <View key={offset} style={ui.row}>
+                      {palette.slice(offset, offset + 4).map((color) =>
+                        choice(
+                          t.colors[color],
+                          colors[picker] === color,
+                          () => {
+                            const next = [...colors],
+                              other = colors.indexOf(color);
+                            next[other] = colors[picker];
+                            next[picker] = color;
+                            setName(picker, draft.trim());
+                            setColors(next);
+                          },
+                          color,
+                        ),
+                      )}
+                    </View>
+                  ))}
+                </>
               ) : (
                 <View style={ui.row}>
                   {picker === "players"
@@ -360,17 +411,10 @@ export function Home({
                       value={draft}
                       onChangeText={setDraft}
                       onSubmitEditing={() => valid && chooseLife(Number(draft))}
-                      style={{
-                        fontFamily: font,
-                        fontSize: 17,
-                        flex: 1,
-                        borderRadius: 16,
-                        borderWidth: 1,
-                        borderColor: theme.line,
-                        color: theme.text,
-                        padding: 12,
-                        minHeight: 50,
-                      }}
+                      style={[
+                        styles.input,
+                        { borderColor: theme.line, color: theme.text },
+                      ]}
                     />
                     <Button
                       disabled={!valid}
@@ -400,6 +444,16 @@ export function Home({
   );
 }
 const styles = StyleSheet.create({
+  input: {
+    fontFamily: font,
+    fontSize: 17,
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    minHeight: 50,
+  },
   track: { width: 46, padding: 3, borderRadius: 14 },
   thumb: { width: 21, height: 21, borderRadius: 11 },
   preview: {
