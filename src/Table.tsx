@@ -61,35 +61,56 @@ export function CommanderGrid({
     >
       {size.width > gap &&
         size.height > gap &&
-        layout(count).map(({ seat, x, y, w, h, direction }) => {
-          const W = size.width + gap,
-            H = size.height + gap;
-          const vertical = direction === "up" || direction === "down";
-          const width = (vertical ? w * W : h * H) - gap,
-            height = (vertical ? h * H : w * W) - gap;
-          const rotate = vertical
-            ? direction === "down"
-              ? "180deg"
-              : "0deg"
-            : direction === "left"
-              ? "-90deg"
-              : "90deg";
+        layout(count).map((tile) => {
+          const { seat, direction } = tile;
+          const frame = seatFrame(tile, size, gap);
+          const { width, height } = frame;
           return (
-            <View
-              key={seat}
-              style={{
-                position: "absolute",
-                width,
-                height,
-                left: (x + w / 2) * W - (width + gap) / 2,
-                top: (y + h / 2) * H - (height + gap) / 2,
-                transform: [{ rotate }],
-              }}
-            >
+            <View key={seat} style={frame}>
               {render(seat, width, height, direction)}
             </View>
           );
         })}
     </View>
   );
+}
+
+export function seatFrame(
+  { x, y, w, h, direction }: ReturnType<typeof layout>[number],
+  size: { width: number; height: number },
+  gap = 6,
+) {
+  const W = size.width + gap,
+    H = size.height + gap;
+  const vertical = direction === "up" || direction === "down";
+  const width = (vertical ? w * W : h * H) - gap,
+    height = (vertical ? h * H : w * W) - gap;
+  const rotate = vertical
+    ? direction === "down"
+      ? "180deg"
+      : "0deg"
+    : direction === "left"
+      ? "-90deg"
+      : "90deg";
+
+  return {
+    position: "absolute" as const,
+    width,
+    height,
+    left: (x + w / 2) * W - (width + gap) / 2,
+    top: (y + h / 2) * H - (height + gap) / 2,
+    transform: [{ rotate }],
+  };
+}
+export function damageLayout(
+  width: number,
+  height: number,
+  end: boolean,
+  count: number,
+) {
+  const scale = Math.max(1, Math.min(2.25, (end ? width : height * 2) / 390));
+  return {
+    scale,
+    mapWidth: Math.min(width - 100, (end ? 62 : count >= 5 ? 96 : 84) * scale),
+  };
 }

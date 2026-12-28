@@ -1,6 +1,8 @@
+import { Tokens, type Mechanic } from "./Tokens";
+import { activeJourney, type Role } from "./match";
 import { StatusButton, SwipeZone, type StatusControls } from "./PlayerStatus";
 import { CounterButton, RecentChange, Skull } from "./CounterControls";
-import { CommanderGrid, layout, hubPosition } from "./Table";
+import { CommanderGrid, layout, hubPosition, damageLayout } from "./Table";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, Spark, boardBlack, ink } from "./art";
 import {
@@ -19,6 +21,8 @@ type Props = {
   select: (seat: CommanderSeat | null) => void;
   adjust: (seat: CommanderSeat, delta: number, source?: CommanderSeat) => void;
   menu: () => void;
+  open: (kind: Mechanic, seat: CommanderSeat) => void;
+  transfer: (kind: Role, seat: CommanderSeat) => void;
 };
 
 export function CommanderBoard({
@@ -29,6 +33,8 @@ export function CommanderBoard({
   select,
   adjust,
   menu,
+  open,
+  transfer,
 }: Props) {
   const t = strings[language];
   const count = game.life.length;
@@ -49,6 +55,9 @@ export function CommanderBoard({
             language,
             player: game.status[seat],
             commander: true,
+            dungeon: activeJourney(game, seat)
+              ? () => open("dungeon", seat)
+              : undefined,
             area: { width, height },
           };
           const selected = seat === target;
@@ -90,15 +99,8 @@ export function CommanderBoard({
           }
 
           // Use the short edge of the table as a common scale for all seats.
-          const scale = Math.max(
-            1,
-            Math.min(2.25, (end ? width : height * 2) / 390),
-          );
+          const { scale, mapWidth } = damageLayout(width, height, end, count);
           const signSize = Math.min(42, 26 * scale);
-          const mapWidth = Math.min(
-            width - 100,
-            (end ? 62 : count >= 5 ? 96 : 84) * scale,
-          );
           const mapHeight = Math.min(
             height * (end ? 0.45 : 0.38),
             (end ? 72 : 54) * scale,
@@ -310,6 +312,14 @@ export function CommanderBoard({
           );
         }}
       />
+      {status.editing === null && target === null && (
+        <Tokens
+          game={game}
+          language={language}
+          open={open}
+          transfer={transfer}
+        />
+      )}
       {status.editing === null && (
         <View
           pointerEvents="box-none"

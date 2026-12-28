@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import {
-  commanderSeats,
-  historyRows,
-  seatColor,
-  type Saved,
-} from "./match";
+import { commanderSeats, historyRows, seatColor, type Saved } from "./match";
 import { strings, type Language } from "./strings";
 import { bold, font, display } from "./ui";
-import { ink } from "./art";
+import { Icon, ink } from "./art";
 import { dark, useTheme } from "./theme";
 
 export function History({
@@ -51,7 +46,7 @@ export function History({
           {t.emptyHistory}
         </Text>
       )}
-      {rows.map(({ changes }, index) => (
+      {rows.map(({ changes, event }, index) => (
         <View
           key={index}
           style={[styles.row, styles.entry, { borderColor: theme.line }]}
@@ -60,6 +55,23 @@ export function History({
             const change = changes[commanderSeats[seat]];
             return (
               <View key={color} style={styles.cell}>
+                {event?.target === seat && event.role && (
+                  <View
+                    accessible
+                    accessibilityLabel={
+                      t[event.role] + (event.cleared ? ", " + t.clear : "")
+                    }
+                    style={{ flexDirection: "row" }}
+                  >
+                    <Icon
+                      name={event.role === "monarch" ? "crown" : "initiative"}
+                      color={theme.text}
+                    />
+                    {event.cleared && (
+                      <Icon name="close" size={14} color={theme.text} />
+                    )}
+                  </View>
+                )}
                 {change && (
                   <Text
                     numberOfLines={1}

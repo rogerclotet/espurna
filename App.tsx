@@ -33,6 +33,13 @@ import { getLocales } from "expo-localization";
 import Storage from "@react-native-async-storage/async-storage";
 import { Home } from "./src/Home";
 import type { StatusControls } from "./src/PlayerStatus";
+import { Adventure, type AdventureState } from "./src/Adventure";
+import {
+  assignRole,
+  venture,
+  type Role,
+  type CommanderMatch,
+} from "./src/match";
 import { CommanderBoard } from "./src/CommanderBoard";
 import { Board, boardSeatOrder } from "./src/Board";
 import { DiceOverlay } from "./src/DiceOverlay";
@@ -164,6 +171,22 @@ export function Counter({
   const match = data.match && "results" in data.match ? data.match : null;
   const commanderLife = data.lifeByCount[data.count] ?? 40;
   const isCommander = data.mode === "commander";
+  const [adventure, setAdventure] = useState<AdventureState | null>(null);
+  function updateCommander(change: (game: CommanderMatch) => CommanderMatch) {
+    feedback(data.haptics, false);
+    setData((prev) =>
+      prev.match && "mode" in prev.match
+        ? { ...prev, match: change(prev.match) }
+        : prev,
+    );
+  }
+  function transfer(kind: Role, seat: CommanderSeat | null) {
+    const at = Date.now();
+    updateCommander((game) => assignRole(game, kind, seat, at));
+    setAdventure(
+      kind === "initiative" && seat !== null ? { kind, seat } : null,
+    );
+  }
   const [target, setTarget] = useState<CommanderSeat | null>(null);
   const [statusSeat, setStatusSeat] = useState<CommanderSeat | null>(null);
   const [colors, setColors] = useState(randomColors);
@@ -211,7 +234,8 @@ export function Counter({
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (statusSeat !== null && !dialogOpen) setStatusSeat(null);
+        if (adventure) setAdventure(null);
+        else if (statusSeat !== null && !dialogOpen) setStatusSeat(null);
         else if (target !== null) setTarget(null);
         else if (!dialogOpen) setSheet("leave");
         else if (finish === undefined) close();
@@ -219,7 +243,7 @@ export function Counter({
       },
     );
     return () => subscription.remove();
-  }, [playing, dialogOpen, finish, close, target, statusSeat]);
+  }, [playing, dialogOpen, finish, close, target, statusSeat, adventure]);
   const statusControls: StatusControls = {
     editing: statusSeat,
     select: setStatusSeat,
@@ -280,11 +304,7 @@ export function Counter({
       helpSeen: showHelp ? [...data.helpSeen, data.mode] : data.helpSeen,
       paused: undefined,
       match: isCommander
-        ? newCommander(
-            commanderLife,
-            data.count,
-            commander?.colors ?? colors,
-          )
+        ? newCommander(commanderLife, data.count, commander?.colors ?? colors)
         : newMatch(
             settings,
             match ? [seatColor(match, 0), seatColor(match, 1)] : colors,
@@ -301,7 +321,10 @@ export function Counter({
       ...("mode" in game
         ? {
             mode: game.mode,
-            lifeByCount: { ...data.lifeByCount, [game.life.length]: game.startingLife },
+            lifeByCount: {
+              ...data.lifeByCount,
+              [game.life.length]: game.startingLife,
+            },
             count: game.life.length as Saved["count"],
           }
         : { mode: "duel", settings: game.settings }),
@@ -644,6 +667,15 @@ export function Counter({
   );
   const dialog = matchOptionsOpen ? (
     <MatchOptions
+      mechanic={
+        commander
+          ? (kind) => {
+              setSheet(null);
+              setTarget(null);
+              setAdventure({ kind });
+            }
+          : undefined
+      }
       language={language}
       closing={closingOptions}
       onSelect={(option) => {
@@ -689,13 +721,19 @@ export function Counter({
         <BlurTargetView
           ref={screenBlurTarget}
           style={{ flex: 1 }}
-          accessibilityElementsHidden={dialogOpen}
+          accessibilityElementsHidden={dialogOpen || !!adventure}
+          aria-hidden={!!adventure}
           importantForAccessibility={
-            dialogOpen ? "no-hide-descendants" : "auto"
+            dialogOpen || adventure ? "no-hide-descendants" : "auto"
           }
         >
           {commander ? (
             <CommanderBoard
+              open={(kind, seat) => {
+                setStatusSeat(null);
+                setAdventure({ kind, seat });
+              }}
+              transfer={transfer}
               game={commander}
               language={language}
               target={target}
@@ -758,7 +796,10 @@ export function Counter({
                   isCommander
                     ? {
                         ...prev,
-                        lifeByCount: { ...prev.lifeByCount, [prev.count]: settings.life },
+                        lifeByCount: {
+                          ...prev.lifeByCount,
+                          [prev.count]: settings.life,
+                        },
                       }
                     : { ...prev, settings },
                 )
@@ -775,6 +816,22 @@ export function Counter({
             />
           )}
         </BlurTargetView>
+        {commander && adventure && (
+          <Adventure
+            game={commander}
+            language={language}
+            state={adventure}
+            close={() => setAdventure(null)}
+            select={(seat) => {
+              if (adventure.kind === "dungeon") {
+                if (seat !== null) setAdventure({ kind: "dungeon", seat });
+              } else transfer(adventure.kind, seat);
+            }}
+            advance={(seat, dungeon, id) =>
+              updateCommander((game) => venture(game, seat, dungeon, id))
+            }
+          />
+        )}
         {dialogOpen &&
           (inlineDialog ? (
             <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>

@@ -1,4 +1,20 @@
 const en = {
+  monarch: "Monarch",
+  initiative: "Initiative",
+  dungeon: "Dungeon",
+  clear: "Clear",
+  advance: "Advance",
+  undo: "Undo",
+  chooseRoom: "Choose a room",
+  previewOnly: "Preview only",
+  complete: "Complete",
+  monarchHint:
+    "Draw a card at the beginning of your end step. When a creature deals combat damage to you, its controller becomes the monarch.",
+  initiativeHint:
+    "Venture when you take the initiative and at the beginning of your upkeep.",
+  choosePlayer: "Choose a player",
+  transfer: "Drag to another player to transfer.",
+
   privacy: "Privacy policy",
   privacyText:
     "Espurna saves your match and preferences on this device until you clear app data. Device backups may include them. Espurna sends no personal data to us or third parties. Privacy questions? roger@clotet.dev",
@@ -95,6 +111,22 @@ const en = {
 };
 type Strings = typeof en;
 const ca: Strings = {
+  monarch: "Monarca",
+  initiative: "Iniciativa",
+  dungeon: "Masmorra",
+  clear: "Treu",
+  advance: "Avança",
+  undo: "Desfés",
+  chooseRoom: "Tria una sala",
+  previewOnly: "Només previsualització",
+  complete: "Completa",
+  monarchHint:
+    "Roba una carta a l’inici del teu pas final. Quan una criatura et fa dany de combat, qui la controla esdevé monarca.",
+  initiativeHint:
+    "Avança quan prenguis la iniciativa i a l’inici del teu manteniment.",
+  choosePlayer: "Tria un jugador",
+  transfer: "Arrossega a un altre jugador per transferir.",
+
   privacy: "Política de privadesa",
   privacyText:
     "Espurna desa la partida i les preferències en aquest dispositiu fins que esborris les dades de l’aplicació. Les còpies de seguretat poden incloure-les. Espurna no ens envia dades personals ni les envia a tercers. Consultes sobre privadesa a roger@clotet.dev",
@@ -190,6 +222,22 @@ const ca: Strings = {
   retry: "Torna-ho a provar",
 };
 const es: Strings = {
+  monarch: "Monarca",
+  initiative: "Iniciativa",
+  dungeon: "Mazmorra",
+  clear: "Quitar",
+  advance: "Avanzar",
+  undo: "Deshacer",
+  chooseRoom: "Elige una sala",
+  previewOnly: "Solo vista previa",
+  complete: "Completar",
+  monarchHint:
+    "Roba una carta al inicio de tu paso final. Cuando una criatura te haga daño de combate, su controlador se convierte en monarca.",
+  initiativeHint:
+    "Avanza al tomar la iniciativa y al comienzo de tu mantenimiento.",
+  choosePlayer: "Elige un jugador",
+  transfer: "Arrastra a otro jugador para transferir.",
+
   privacy: "Política de privacidad",
   privacyText:
     "Espurna guarda la partida y las preferencias en este dispositivo hasta que borres los datos de la aplicación. Las copias de seguridad pueden incluirlos. Espurna no nos envía datos personales ni los envía a terceros. Consultas sobre privacidad en roger@clotet.dev",
