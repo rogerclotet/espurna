@@ -1,3 +1,4 @@
+import { dungeonIds, validPath, exits, type Dungeon } from "./dungeons.ts";
 import { z } from "zod";
 
 export const pairs = [
@@ -42,9 +43,20 @@ const commanderResult = z.union([
   ...commanderSeats.map((seat) => z.literal(seat)),
   z.literal("draw"),
 ]);
+const role = z.enum(["monarch", "initiative"]);
+export type Role = z.infer<typeof role>;
+const holder = z.literal(commanderSeats).nullable().default(null);
+const journey = z
+  .object({
+    dungeon: z.enum(dungeonIds),
+    path: z.array(z.int().nonnegative()).max(7),
+  })
+  .refine(validPath);
 const change = z.object({
   target: z.literal(commanderSeats),
   source: z.literal(commanderSeats).optional(),
+  role: role.optional(),
+  cleared: z.boolean().optional(),
   delta: z.int(),
   life: z.int(),
   at: z.int(),
@@ -91,6 +103,9 @@ const match = z.object({
 const commanderMatch = z
   .object({
     history,
+    monarch: holder,
+    initiative: holder,
+    journeys: z.array(journey.nullable()).default([]),
     mode: z.literal("commander"),
     status: z.array(playerStatus).default(() => emptyStatus(4)),
     startingLife: settings.shape.life,
@@ -102,6 +117,9 @@ const commanderMatch = z
   .refine((game) => {
     const n = game.life.length;
     return (
+      (game.monarch === null || game.monarch < n) &&
+      (game.initiative === null || game.initiative < n) &&
+      game.journeys.length <= n &&
       game.status.length === n &&
       game.colors.length === n &&
       game.damage.length === n &&
@@ -122,12 +140,70 @@ export function newCommander(
   return {
     history: [],
     mode: "commander",
+    monarch: null,
+    initiative: null,
+    journeys: [],
     startingLife,
     colors: palette.slice(0, count),
     status: emptyStatus(count),
     life: seats.map(() => startingLife),
     damage: seats.map(() => seats.map(() => 0)),
   };
+}
+
+export function assignRole(
+  game: CommanderMatch,
+  key: Role,
+  seat: CommanderSeat | null,
+  at: number,
+): CommanderMatch {
+  const target = seat ?? game[key];
+  if (target === null || target >= game.life.length || game[key] === seat)
+    return game;
+  return {
+    ...game,
+    [key]: seat,
+    history: [
+      ...game.history,
+      {
+        target,
+        role: key,
+        cleared: seat === null,
+        life: game.life[target],
+        delta: 0,
+        at,
+      },
+    ],
+  };
+}
+export function activeJourney(game: CommanderMatch, seat: CommanderSeat) {
+  const trip = game.journeys[seat];
+  return trip && exits(trip).length ? trip : null;
+}
+export function venture(
+  game: CommanderMatch,
+  seat: CommanderSeat,
+  dungeon: Dungeon,
+  id: number | "undo",
+): CommanderMatch {
+  if (seat >= game.life.length) return game;
+  const journeys = game.life.map((_, i) => game.journeys[i] ?? null);
+  if (id === "undo") {
+    const trip = journeys[seat];
+    if (!trip) return game;
+    journeys[seat] =
+      trip.path.length > 1 ? { ...trip, path: trip.path.slice(0, -1) } : null;
+  } else {
+    const trip = activeJourney(game, seat) ?? { dungeon, path: [] };
+    if (
+      trip.dungeon !== dungeon ||
+      !exits(trip).includes(id) ||
+      (!trip.path.length && dungeon === "undercity" && game.initiative !== seat)
+    )
+      return game;
+    journeys[seat] = { dungeon, path: [...trip.path, id] };
+  }
+  return { ...game, journeys };
 }
 
 export const appearances = ["system", "light", "dark"] as const;
@@ -158,24 +234,27 @@ export function canResume(game: Match | CommanderMatch) {
   );
 }
 
-export const saved = z.object({
-  settings,
-  helpSeen: z.array(z.enum(["duel", "commander"])).default([]),
-  haptics: z.boolean().default(true),
-  appearance: z.enum(appearances).default("system"),
-  dice: z.enum(diceModes).default("d20"),
-  language: z.enum(["ca", "es", "en"]),
-  mode: z.enum(["duel", "commander"]).default("duel"),
-  count: z.literal(counts).default(4),
-  commanderLife: settings.shape.life.optional(),
-  lifeByCount: z.record(z.string(), settings.shape.life).optional(),
-  match: game.nullable(),
-  paused: game.optional(),
-}).transform(({ commanderLife, lifeByCount, ...data }) => ({
-  ...data,
-  // Earlier saves stored one life total for the selected Commander table.
-  lifeByCount: lifeByCount ?? (commanderLife ? { [data.count]: commanderLife } : {}),
-}));
+export const saved = z
+  .object({
+    settings,
+    helpSeen: z.array(z.enum(["duel", "commander"])).default([]),
+    haptics: z.boolean().default(true),
+    appearance: z.enum(appearances).default("system"),
+    dice: z.enum(diceModes).default("d20"),
+    language: z.enum(["ca", "es", "en"]),
+    mode: z.enum(["duel", "commander"]).default("duel"),
+    count: z.literal(counts).default(4),
+    commanderLife: settings.shape.life.optional(),
+    lifeByCount: z.record(z.string(), settings.shape.life).optional(),
+    match: game.nullable(),
+    paused: game.optional(),
+  })
+  .transform(({ commanderLife, lifeByCount, ...data }) => ({
+    ...data,
+    // Earlier saves stored one life total for the selected Commander table.
+    lifeByCount:
+      lifeByCount ?? (commanderLife ? { [data.count]: commanderLife } : {}),
+  }));
 export type Saved = z.infer<typeof saved>;
 export type Settings = Saved["settings"];
 export type Match = z.infer<typeof match>;
@@ -328,11 +407,16 @@ export function lifeDelta(change: Change) {
 export function historyRows(history: Change[]) {
   const rows: {
     at: number;
+    event?: Change;
     changes: Partial<Record<CommanderSeat, { life: number; delta: number }>>;
   }[] = [];
   for (const change of history) {
     let row = rows.at(-1);
-    if (!row || change.at - row.at >= changeWindowMs) {
+    if (change.role) {
+      rows.push({ at: change.at, event: change, changes: {} });
+      continue;
+    }
+    if (!row || row.event || change.at - row.at >= changeWindowMs) {
       row = { at: change.at, changes: {} };
       rows.push(row);
     }

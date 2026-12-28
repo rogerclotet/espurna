@@ -1,6 +1,10 @@
+import { maps, dungeonIds } from "../src/dungeons.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  assignRole,
+  venture,
+  activeJourney,
   canResume,
   newCommander,
   adjustDuel,
@@ -251,3 +255,77 @@ test("legacy Commander life applies to the saved table size", () => {
   assert.deepEqual(restored.lifeByCount, { 5: 35 });
   assert.deepEqual(saved.parse(restored), restored);
 });
+
+test("ownership is independent, persists through elimination and splits history", () => {
+  let game = newCommander(40);
+  game = assignRole(game, "monarch", 0, 10);
+  game = assignRole(game, "initiative", 0, 11);
+  game = adjustCommander(game, 0, -40, undefined, 12);
+  assert.equal(game.initiative, 0);
+  game = assignRole(game, "initiative", 1, 13);
+  assert.equal(game.monarch, 0);
+  assert.equal(game.initiative, 1);
+  assert.equal(assignRole(game, "initiative", 1, 14), game);
+  assert.equal(historyRows(game.history).length, 4);
+  assert.equal(assignRole(game, "monarch", null, 15).monarch, null);
+});
+
+test("ventures respect existing progress, legal branches and saved seats", () => {
+  let game = newCommander(40);
+  assert.equal(venture(game, 0, "undercity", 0), game);
+  game = venture(game, 0, "mine", 0);
+  game = assignRole(game, "initiative", 0, 0);
+  assert.equal(venture(game, 0, "undercity", 0), game);
+  assert.equal(venture(game, 0, "mine", 5), game);
+  game = venture(game, 0, "mine", 2);
+  game = assignRole(game, "initiative", 1, 2);
+  game = venture(game, 1, "undercity", 0);
+  const restore = (match) =>
+    saved.safeParse({
+      mode: "commander",
+      settings: { life: 20, bestOf: 1 },
+      language: "en",
+      match,
+    });
+  assert.deepEqual(restore(game).data.match, game);
+  assert.equal(
+    restore({ ...game, journeys: [{ dungeon: "mine", path: [0, 5] }] }).success,
+    false,
+  );
+  assert.equal(restore({ ...game, initiative: 4 }).success, false);
+  assert.deepEqual(activeJourney(game, 0).path, [0, 2]);
+  assert.deepEqual(activeJourney(game, 1).path, [0]);
+  const { initiative, monarch, journeys, ...old } = game;
+  assert.equal(restore(old).data.match.monarch, null);
+  assert.deepEqual(restore(old).data.match.journeys, []);
+});
+
+for (const dungeon of dungeonIds)
+  test(
+    dungeon +
+      " — every route completes, can be undone and allows a new dungeon",
+    () => {
+      const seen = new Set();
+      function explore(game, id) {
+        const entered = venture(game, 0, dungeon, id);
+        assert.notEqual(game, entered);
+        seen.add(id);
+        const room = maps[dungeon][id];
+        if (room.next.length) {
+          for (const next of room.next) {
+            assert.ok(maps[dungeon][next].row > room.row);
+            explore(entered, next);
+          }
+        } else {
+          assert.equal(activeJourney(entered, 0), null);
+          assert.deepEqual(venture(entered, 0, dungeon, "undo"), game);
+          assert.deepEqual(
+            activeJourney(venture(entered, 0, "mine", 0), 0).path,
+            [0],
+          );
+        }
+      }
+      explore(assignRole(newCommander(40), "initiative", 0, 0), 0);
+      assert.equal(seen.size, maps[dungeon].length);
+    },
+  );

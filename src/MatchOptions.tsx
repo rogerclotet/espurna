@@ -17,6 +17,7 @@ import { strings, type Language } from "./strings";
 import { useTheme } from "./theme";
 import { Button, bold } from "./ui";
 
+import { Token, type Mechanic } from "./Tokens";
 const actions = [
   { sheet: "result", label: "gameResult", icon: "trophy" },
   { sheet: "history", label: "history", icon: "history" },
@@ -33,12 +34,14 @@ export type MatchOption = (typeof actions)[number]["sheet"];
 
 export function MatchOptions({
   language,
+  mechanic,
   closing,
   onSelect,
   onClose,
   onClosed,
 }: {
   language: Language;
+  mechanic?: (kind: Mechanic) => void;
   closing: boolean;
   onSelect: (option: MatchOption) => void;
   onClose: () => void;
@@ -197,6 +200,32 @@ export function MatchOptions({
             <Icon name="close" color="#E0DEDB" size={26} />
           </Button>
         </Animated.View>
+        {mechanic && (
+          <Animated.View
+            style={{
+              flexDirection: "row",
+              backgroundColor: theme.background,
+              borderRadius: 24,
+              marginTop: 12,
+              paddingVertical: 10,
+              opacity: reveal,
+            }}
+          >
+            {(["monarch", "initiative", "dungeon"] as const).map((kind) => (
+              <Button
+                key={kind}
+                accessibilityLabel={t[kind]}
+                onPress={() => mechanic(kind)}
+                style={{ flex: 1, gap: 5, alignItems: "center" }}
+              >
+                <Token kind={kind} />
+                <Text style={[styles.label, { color: theme.text }]}>
+                  {t[kind]}
+                </Text>
+              </Button>
+            ))}
+          </Animated.View>
+        )}
       </ScrollView>
     </View>
   );

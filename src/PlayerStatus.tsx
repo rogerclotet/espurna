@@ -37,11 +37,12 @@ type Props = {
   name: string;
   language: Language;
   player: PlayerStatus;
+  dungeon?: () => void;
   commander?: boolean;
   area?: { width: number; height: number };
 };
 
-const icons = { poison: "poison", tax: "crown", partnerTax: "users" } as const;
+const icons = { poison: "poison", tax: "tax", partnerTax: "users" } as const;
 
 const commanderCounters: Counter[] = ["tax", "partnerTax", "poison"];
 const duelCounters: Counter[] = ["poison"];
@@ -264,6 +265,7 @@ function StatusEditor({
   player,
   commander,
   area,
+  dungeon,
 }: Props) {
   const narrow = area && area.width < 310;
   const controlSize = area
@@ -333,13 +335,24 @@ function StatusEditor({
           );
         })}
       </View>
-      <Button
-        style={styles.done}
-        accessibilityLabel={name + ", " + t.close}
-        onPress={() => controls.select(null)}
-      >
-        <Icon name="check" color={paper} />
-      </Button>
+      <View style={{ gap: 6 }}>
+        {dungeon && (
+          <Button
+            accessibilityLabel={name + ", " + t.dungeon}
+            style={styles.done}
+            onPress={dungeon}
+          >
+            <Icon name="dungeon" color={paper} />
+          </Button>
+        )}
+        <Button
+          style={styles.done}
+          accessibilityLabel={name + ", " + t.close}
+          onPress={() => controls.select(null)}
+        >
+          <Icon name="check" color={paper} />
+        </Button>
+      </View>
     </View>
   );
 }

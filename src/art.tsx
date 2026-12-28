@@ -36,6 +36,15 @@ export function Spark({
 }
 
 const paths = {
+  land: "M2 20 9 5l4 8 3-5 6 12ZM6 12l3 2 3-3",
+  counter: "M3 3h18v18H3ZM7 12h10M12 7v10",
+  eye: "M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  cards: "M8 6h13v16H8ZM4 18H3V2h13v1",
+  gem: "M2 9l5-6h10l5 6-10 12ZM2 9h20M12 3 8 9l4 12 4-12Z",
+  swords: "M3 3l5 1 12 15-1 1L4 8ZM15 20l5-5M4 15l5 5M4 20l6-7M14 9l3-5 4-1-1 5-5 3",
+  initiative:"M8 11C3 7 11 5 10 1c5 2 3 6 6 4 2 3 2 5 0 6M6 12h12l-2 3H8ZM10 15l1 7h2l1-7",
+  dungeon:"M3 21V8l3-4h12l3 4v13H3Zm5 0V13a4 4 0 0 1 8 0v8M3 9h4m10 0h4M12 4v4M3 15h5m8 0h5",
+  tax:"M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 11h8m-4-4v8",
   down:"m6 9 6 6 6-6",
   heart:"M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z",
   poison: "M9 3h6M10 3v6L4 18q-1 3 2 3h12q3 0 2-3l-6-9V3M7 14h10",

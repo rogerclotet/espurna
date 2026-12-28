@@ -87,6 +87,7 @@ export function RecentChange({
   let previous = Date.now();
   for (let i = history.length - 1; i >= 0; i--) {
     const item = history[i];
+    if (item.role) continue;
     if (previous - item.at >= changeWindowMs) break;
     if (
       source !== undefined &&
