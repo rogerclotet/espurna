@@ -188,9 +188,10 @@ platform :ios do
     editable = app.get_edit_app_store_version(platform: "IOS")
     if editable && editable.version_string != VERSION
       # Deliver updates the existing draft in place before selecting BUILD_NUMBER.
-      # Fastlane's editable list also includes rejected and waiting-for-review versions.
+      # Cancelling review leaves the version in DEVELOPER_REJECTED.
       state = editable.app_version_state || editable.app_store_state
-      unless state == "PREPARE_FOR_SUBMISSION" && Gem::Version.new(editable.version_string) < Gem::Version.new(VERSION)
+      unless %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED].include?(state) &&
+             Gem::Version.new(editable.version_string) < Gem::Version.new(VERSION)
         UI.user_error!("Cannot advance App Store version #{editable.version_string} (#{state}) to #{VERSION}. Check App Store Connect.")
       end
       UI.message("Advancing App Store draft #{editable.version_string} to #{VERSION}")
